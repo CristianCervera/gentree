@@ -1,0 +1,45 @@
+import axios from 'axios';
+
+export const API_URL = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
+
+const TOKEN_KEY = 'gentree.token';
+export const tokenStorage = {
+  get: () => localStorage.getItem(TOKEN_KEY),
+  set: (t) => (t ? localStorage.setItem(TOKEN_KEY, t) : localStorage.removeItem(TOKEN_KEY)),
+};
+
+export const http = axios.create({ baseURL: `${API_URL}/api` });
+
+http.interceptors.request.use((cfg) => {
+  const token = tokenStorage.get();
+  if (token) cfg.headers.Authorization = `Bearer ${token}`;
+  return cfg;
+});
+
+let onUnauthorized = () => {};
+export const setUnauthorizedHandler = (fn) => {
+  onUnauthorized = fn;
+};
+
+http.interceptors.response.use(
+  (res) => res,
+  (err) => {
+    if (err.response?.status === 401 && tokenStorage.get() && !err.config?.url?.startsWith('/auth/')) {
+      onUnauthorized();
+    }
+    return Promise.reject(err);
+  },
+);
+
+/** Mensaje de error legible a partir de un error de axios. */
+export function errorMessage(err, fallback = 'Ha ocurrido un error') {
+  if (err?.response?.data?.error) return err.response.data.error;
+  if (err?.code === 'ERR_NETWORK') return 'No se puede conectar con el servidor';
+  return fallback;
+}
+
+/** Convierte una URL de foto del backend (/uploads/...) en absoluta. */
+export function assetUrl(url) {
+  if (!url) return null;
+  return url.startsWith('/') ? `${API_URL}${url}` : url;
+}
