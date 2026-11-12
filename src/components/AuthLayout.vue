@@ -1,5 +1,9 @@
 <script setup>
+import { useI18n } from 'vue-i18n';
+import PrefsSwitcher from './PrefsSwitcher.vue';
+
 defineProps({ title: String, subtitle: String });
+const { t } = useI18n();
 </script>
 
 <template>
@@ -7,10 +11,10 @@ defineProps({ title: String, subtitle: String });
     <section class="auth__hero">
       <div class="auth__brand">
         <img src="/favicon.svg" alt="" width="44" height="44" />
-        <span>GenTree</span>
+        <span>{{ t('app.name') }}</span>
       </div>
-      <h1>Tu historia familiar, nodo a nodo.</h1>
-      <p>Crea árboles genealógicos con fotos y recuerdos, compártelos con tu familia y conversad sobre ellos.</p>
+      <h1>{{ t('app.tagline') }}</h1>
+      <p>{{ t('app.pitch') }}</p>
       <svg class="auth__art" viewBox="0 0 320 180" aria-hidden="true">
         <g stroke="currentColor" stroke-width="3" fill="none" opacity=".55">
           <path d="M80 50v25h80V50M240 50v25h-80M160 75v35M160 110H100v25M160 110h60v25" />
@@ -25,6 +29,7 @@ defineProps({ title: String, subtitle: String });
       </svg>
     </section>
     <section class="auth__panel">
+      <PrefsSwitcher compact class="auth__prefs" />
       <div class="auth__box">
         <h2>{{ title }}</h2>
         <p class="muted">{{ subtitle }}</p>
@@ -42,6 +47,7 @@ defineProps({ title: String, subtitle: String });
 }
 .auth__hero {
   background: linear-gradient(160deg, #2f6b4f, #1f4a36);
+  padding-top: max(48px, env(safe-area-inset-top));
   color: #f3f1ea;
   padding: 48px clamp(24px, 6vw, 80px);
   display: flex;
@@ -71,9 +77,15 @@ defineProps({ title: String, subtitle: String });
   color: #f3f1ea;
 }
 .auth__panel {
+  position: relative;
   display: grid;
   place-items: center;
-  padding: 32px 20px;
+  padding: 72px 20px calc(32px + var(--safe-bottom));
+}
+.auth__prefs {
+  position: absolute;
+  top: 16px;
+  right: 16px;
 }
 .auth__box {
   width: 100%;
@@ -84,7 +96,15 @@ defineProps({ title: String, subtitle: String });
     grid-template-columns: 1fr;
   }
   .auth__hero {
-    padding: 28px 24px;
+    padding: calc(20px + env(safe-area-inset-top, 0px)) 24px 20px;
+  }
+  .auth__hero h1 {
+    font-size: 1.3rem;
+    margin: 0;
+  }
+  .auth__panel {
+    place-items: start center;
+    padding-top: 64px;
   }
   .auth__hero p,
   .auth__art {

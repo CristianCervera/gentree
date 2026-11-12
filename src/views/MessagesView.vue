@@ -1,6 +1,7 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import { useI18n } from 'vue-i18n';
 import { useAuthStore } from '@/stores/auth.js';
 import { useMessagesStore } from '@/stores/messages.js';
 import { useToastStore } from '@/stores/toast.js';
@@ -9,6 +10,7 @@ import { emitSocket } from '@/services/socket.js';
 import UserAvatar from '@/components/UserAvatar.vue';
 import UserSearch from '@/components/UserSearch.vue';
 
+const { t, locale } = useI18n();
 const route = useRoute();
 const router = useRouter();
 const auth = useAuthStore();
@@ -41,14 +43,14 @@ function dayLabel(iso) {
   const d = new Date(iso);
   const today = new Date();
   const yesterday = new Date(Date.now() - 864e5);
-  if (d.toDateString() === today.toDateString()) return 'Hoy';
-  if (d.toDateString() === yesterday.toDateString()) return 'Ayer';
-  return d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
+  if (d.toDateString() === today.toDateString()) return t('messages.today');
+  if (d.toDateString() === yesterday.toDateString()) return t('messages.yesterday');
+  return d.toLocaleDateString(locale.value, { weekday: 'long', day: 'numeric', month: 'long' });
 }
-const time = (iso) => new Date(iso).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+const time = (iso) => new Date(iso).toLocaleTimeString(locale.value, { hour: '2-digit', minute: '2-digit' });
 function shortDate(iso) {
   const d = new Date(iso);
-  return d.toDateString() === new Date().toDateString() ? time(iso) : d.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
+  return d.toDateString() === new Date().toDateString() ? time(iso) : d.toLocaleDateString(locale.value, { day: 'numeric', month: 'short' });
 }
 
 function isNearBottom() {
@@ -70,7 +72,7 @@ async function openConversation(userId) {
     await scrollToBottom();
     inputEl.value?.focus();
   } catch (e) {
-    toast.error(errorMessage(e, 'No se pudo abrir la conversación'));
+    toast.error(errorMessage(e, t('messages.openFailed')));
     router.replace('/messages');
   }
 }
@@ -92,7 +94,7 @@ async function send() {
     draft.value = '';
     await scrollToBottom();
   } catch (e) {
-    toast.error(errorMessage(e, 'No se pudo enviar el mensaje'));
+    toast.error(errorMessage(e, t('messages.sendFailed')));
   } finally {
     sending.value = false;
     inputEl.value?.focus();
@@ -155,13 +157,11 @@ onBeforeUnmount(() => {
   <div class="messages" :class="{ 'messages--chat': activeId }">
     <aside class="convs">
       <div class="convs__head">
-        <h1>Mensajes</h1>
-        <UserSearch placeholder="Escribir a… (nombre o @usuario)" @select="startWith" />
+        <h1>{{ t('messages.title') }}</h1>
+        <UserSearch :placeholder="t('messages.writeTo', { at: '@' })" @select="startWith" />
       </div>
-      <p v-if="loadingConvs" class="muted convs__empty">Cargando…</p>
-      <p v-else-if="!store.conversations.length" class="muted convs__empty">
-        No tienes conversaciones. Busca a otro usuario para empezar a escribirle.
-      </p>
+      <p v-if="loadingConvs" class="muted convs__empty">{{ t('common.loading') }}</p>
+      <p v-else-if="!store.conversations.length" class="muted convs__empty">{{ t('messages.empty') }}</p>
       <ul v-else class="convs__list">
         <li v-for="c in store.conversations" :key="c.user.id">
           <RouterLink :to="`/messages/${c.user.id}`" class="conv" :class="{ 'conv--active': c.user.id === activeId }">
@@ -174,7 +174,7 @@ onBeforeUnmount(() => {
               </div>
               <div class="row">
                 <span class="conv__preview" :class="{ 'conv__preview--unread': c.unread }">
-                  <template v-if="c.lastMessage.senderId === me">Tú: </template>{{ c.lastMessage.body }}
+                  <template v-if="c.lastMessage.senderId === me">{{ t('messages.you') }}</template>{{ c.lastMessage.body }}
                 </span>
                 <span v-if="c.unread" class="conv__badge">{{ c.unread }}</span>
               </div>
@@ -187,27 +187,27 @@ onBeforeUnmount(() => {
     <section class="chat">
       <div v-if="!activeId" class="chat__placeholder muted">
         <div class="chat__icon">💬</div>
-        <p>Elige una conversación o busca a alguien para empezar a hablar.</p>
+        <p>{{ t('messages.choose') }}</p>
       </div>
 
       <template v-else>
         <header class="chat__head">
-          <RouterLink to="/messages" class="icon-btn chat__back" aria-label="Volver">←</RouterLink>
+          <RouterLink to="/messages" class="icon-btn chat__back" :aria-label="t('common.back')">←</RouterLink>
           <template v-if="store.activeUser">
             <UserAvatar :name="store.activeUser.displayName" :src="store.activeUser.avatarUrl" :size="38" />
             <div class="chat__who">
               <strong>{{ store.activeUser.displayName }}</strong>
-              <span class="muted">{{ store.typingFrom === activeId ? 'escribiendo…' : '@' + store.activeUser.username }}</span>
+              <span class="muted">{{ store.typingFrom === activeId ? t('messages.typing') : '@' + store.activeUser.username }}</span>
             </div>
           </template>
         </header>
 
         <div ref="listEl" class="chat__list">
           <div v-if="store.hasMore" class="chat__more">
-            <button class="btn btn-sm" @click="loadOlder">Cargar mensajes anteriores</button>
+            <button class="btn btn-sm" @click="loadOlder">{{ t('messages.loadOlder') }}</button>
           </div>
-          <p v-if="store.loading" class="muted chat__center">Cargando…</p>
-          <p v-else-if="!store.messages.length" class="muted chat__center">Aún no hay mensajes. ¡Saluda! 👋</p>
+          <p v-if="store.loading" class="muted chat__center">{{ t('common.loading') }}</p>
+          <p v-else-if="!store.messages.length" class="muted chat__center">{{ t('messages.sayHi') }}</p>
           <template v-for="g in grouped" :key="g.day">
             <div class="chat__day"><span>{{ g.label }}</span></div>
             <div
@@ -219,7 +219,7 @@ onBeforeUnmount(() => {
               <p class="bubble__text">{{ m.body }}</p>
               <span class="bubble__meta">
                 {{ time(m.createdAt) }}
-                <template v-if="m.id === lastMineId">· {{ m.readAt ? 'Leído' : 'Enviado' }}</template>
+                <template v-if="m.id === lastMineId">· {{ m.readAt ? t('messages.read') : t('messages.sent') }}</template>
               </span>
             </div>
           </template>
@@ -233,11 +233,11 @@ onBeforeUnmount(() => {
             class="input chat__input"
             rows="1"
             maxlength="4000"
-            placeholder="Escribe un mensaje…"
+            :placeholder="t('messages.placeholder')"
             @keydown="onKeydown"
             @input="onInput"
           />
-          <button class="btn btn-primary" :disabled="!draft.trim() || sending">Enviar</button>
+          <button class="btn btn-primary" :disabled="!draft.trim() || sending">{{ t('messages.send') }}</button>
         </form>
       </template>
     </section>
@@ -246,7 +246,7 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .messages {
-  height: calc(100dvh - var(--header-h));
+  height: 100%;
   display: grid;
   grid-template-columns: 340px 1fr;
 }
@@ -317,7 +317,7 @@ onBeforeUnmount(() => {
 }
 .conv__badge {
   background: var(--c-accent);
-  color: #fff;
+  color: var(--c-on-primary);
   font-size: 0.7rem;
   font-weight: 700;
   border-radius: 999px;
@@ -387,7 +387,7 @@ onBeforeUnmount(() => {
 .bubble--mine {
   align-self: flex-end;
   background: var(--c-primary);
-  color: #fff;
+  color: var(--c-on-primary);
   border-bottom-right-radius: 4px;
 }
 .bubble--theirs {
@@ -435,7 +435,7 @@ onBeforeUnmount(() => {
 .chat__form {
   display: flex;
   gap: 8px;
-  padding: 12px 16px;
+  padding: 12px 16px calc(12px + var(--safe-bottom));
   background: var(--c-surface);
   border-top: 1px solid var(--c-border);
   align-items: flex-end;

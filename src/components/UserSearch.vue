@@ -1,14 +1,16 @@
 <script setup>
 import { ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { usersApi } from '@/api/index.js';
 import UserAvatar from './UserAvatar.vue';
 
 const props = defineProps({
-  placeholder: { type: String, default: 'Busca por nombre o usuario…' },
+  placeholder: { type: String, default: '' },
   exclude: { type: Array, default: () => [] },
 });
 const emit = defineEmits(['select']);
 
+const { t } = useI18n();
 const q = ref('');
 const results = ref([]);
 const loading = ref(false);
@@ -40,18 +42,18 @@ function pick(user) {
 
 <template>
   <div class="search">
-    <input v-model="q" class="input" type="search" :placeholder="placeholder" autocomplete="off" />
+    <input v-model="q" class="input" type="search" :placeholder="placeholder || t('users.searchPlaceholder')" autocomplete="off" />
     <ul v-if="results.length || (q.trim().length >= 2 && !loading)" class="search__results card">
       <li v-for="u in results" :key="u.id">
         <button type="button" class="search__item" @click="pick(u)">
           <UserAvatar :name="u.displayName" :src="u.avatarUrl" :size="30" />
           <span class="search__text">
             <strong>{{ u.displayName }}</strong>
-            <span class="muted">@{{ u.username }}</span>
+            <span class="muted">{{ '@' + u.username }}</span>
           </span>
         </button>
       </li>
-      <li v-if="!results.length" class="search__empty muted">No se han encontrado usuarios</li>
+      <li v-if="!results.length" class="search__empty muted">{{ t('users.notFound') }}</li>
     </ul>
   </div>
 </template>

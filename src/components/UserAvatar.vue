@@ -16,7 +16,7 @@ const hue = computed(() => [...props.name].reduce((h, c) => (h * 31 + c.charCode
 
 <template>
   <span
-    class="avatar"
+    class="avatar hue-bg"
     :style="{ width: `${size}px`, height: `${size}px`, fontSize: `${size * 0.38}px`, '--hue': hue }"
     :title="name"
   >
@@ -33,8 +33,6 @@ const hue = computed(() => [...props.name].reduce((h, c) => (h * 31 + c.charCode
   border-radius: 50%;
   overflow: hidden;
   font-weight: 700;
-  color: hsl(var(--hue) 35% 30%);
-  background: hsl(var(--hue) 40% 88%);
   user-select: none;
 }
 .avatar img {

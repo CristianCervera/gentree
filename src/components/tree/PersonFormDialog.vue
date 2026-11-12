@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onBeforeUnmount, reactive, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import BaseModal from '@/components/BaseModal.vue';
 import { treesApi } from '@/api/index.js';
 import { assetUrl, errorMessage } from '@/api/http.js';
@@ -14,6 +15,7 @@ const props = defineProps({
 });
 const emit = defineEmits(['close', 'saved']);
 
+const { t } = useI18n();
 const editing = computed(() => Boolean(props.person));
 const form = reactive({
   name: props.person?.name || '',
@@ -26,16 +28,10 @@ const preview = ref(null);
 const error = ref('');
 const saving = ref(false);
 
-const RELATION_TITLES = {
-  parent: 'Añadir progenitor de',
-  child: 'Añadir hijo/a de',
-  partner: 'Añadir pareja de',
-  sibling: 'Añadir hermano/a de',
-};
 const title = computed(() => {
-  if (editing.value) return `Editar a ${props.person.name}`;
-  if (props.relation) return `${RELATION_TITLES[props.relation]} ${props.relative.name}`;
-  return 'Añadir persona';
+  if (editing.value) return t('person.form.editTitle', { name: props.person.name });
+  if (props.relation) return t(`person.form.${props.relation}`, { name: props.relative.name });
+  return t('person.form.addTitle');
 });
 
 const currentPhoto = computed(() => {
@@ -48,7 +44,7 @@ function onFile(e) {
   const file = e.target.files?.[0];
   if (!file) return;
   if (file.size > 5 * 1024 * 1024) {
-    error.value = 'La foto supera el tamaño máximo (5 MB)';
+    error.value = t('person.form.photoTooBig');
     e.target.value = '';
     return;
   }
@@ -86,7 +82,7 @@ async function submit() {
     }
     emit('saved', res.person);
   } catch (e) {
-    error.value = errorMessage(e, 'No se pudo guardar');
+    error.value = errorMessage(e, t('person.form.failed'));
   } finally {
     saving.value = false;
   }
@@ -105,42 +101,42 @@ async function submit() {
         </div>
         <div class="photo__actions">
           <label class="btn btn-sm">
-            {{ currentPhoto ? 'Cambiar foto' : 'Subir foto' }}
+            {{ currentPhoto ? t('person.form.changePhoto') : t('person.form.uploadPhoto') }}
             <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" class="sr-only" @change="onFile" />
           </label>
-          <button v-if="currentPhoto" type="button" class="btn btn-sm btn-ghost" @click="clearPhoto">Quitar</button>
-          <span class="hint">Opcional · JPG, PNG, WEBP o GIF · máx. 5 MB</span>
+          <button v-if="currentPhoto" type="button" class="btn btn-sm btn-ghost" @click="clearPhoto">{{ t('person.form.removePhoto') }}</button>
+          <span class="hint">{{ t('person.form.photoHint') }}</span>
         </div>
       </div>
 
       <div class="field">
-        <label for="pname">Nombre *</label>
+        <label for="pname">{{ t('person.form.name') }} *</label>
         <input id="pname" v-model="form.name" required maxlength="120" autofocus />
       </div>
       <div class="field">
-        <label for="pdesc">Breve descripción</label>
+        <label for="pdesc">{{ t('person.form.description') }}</label>
         <textarea
           id="pdesc"
           v-model="form.description"
           maxlength="2000"
           rows="3"
-          placeholder="Fechas, lugar de nacimiento, profesión, anécdotas…"
+          :placeholder="t('person.form.descriptionPlaceholder')"
         />
       </div>
 
       <div v-if="relation === 'child' && partners.length" class="field">
-        <label for="other">Otro progenitor</label>
+        <label for="other">{{ t('person.form.otherParent') }}</label>
         <select id="other" v-model="form.otherParentId">
-          <option value="">Solo {{ relative.name }}</option>
-          <option v-for="p in partners" :key="p.id" :value="p.id">{{ relative.name }} y {{ p.name }}</option>
+          <option value="">{{ t('person.form.onlyParent', { name: relative.name }) }}</option>
+          <option v-for="p in partners" :key="p.id" :value="p.id">{{ t('person.form.bothParents', { a: relative.name, b: p.name }) }}</option>
         </select>
       </div>
-      <p v-if="relation === 'sibling'" class="hint">Compartirá los mismos progenitores que {{ relative.name }}.</p>
+      <p v-if="relation === 'sibling'" class="hint">{{ t('person.form.siblingHint', { name: relative.name }) }}</p>
     </form>
     <template #footer>
-      <button class="btn" type="button" @click="emit('close')">Cancelar</button>
+      <button class="btn" type="button" @click="emit('close')">{{ t('common.cancel') }}</button>
       <button class="btn btn-primary" type="submit" form="person-form" :disabled="saving">
-        {{ saving ? 'Guardando…' : editing ? 'Guardar cambios' : 'Añadir' }}
+        {{ saving ? t('common.saving') : editing ? t('person.form.saveChanges') : t('common.add') }}
       </button>
     </template>
   </BaseModal>

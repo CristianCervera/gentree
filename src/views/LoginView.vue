@@ -1,11 +1,13 @@
 <script setup>
 import { reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import { useI18n } from 'vue-i18n';
 import AuthLayout from '@/components/AuthLayout.vue';
 import GoogleButton from '@/components/GoogleButton.vue';
 import { useAuthStore } from '@/stores/auth.js';
 import { errorMessage } from '@/api/http.js';
 
+const { t } = useI18n();
 const auth = useAuthStore();
 const router = useRouter();
 const route = useRoute();
@@ -23,7 +25,7 @@ async function submit() {
     await auth.login(form);
     goNext();
   } catch (e) {
-    error.value = errorMessage(e, 'No se pudo iniciar sesión');
+    error.value = errorMessage(e, t('auth.loginFailed'));
   } finally {
     loading.value = false;
   }
@@ -35,28 +37,28 @@ async function google(credential) {
     await auth.loginWithGoogle(credential);
     goNext();
   } catch (e) {
-    error.value = errorMessage(e, 'No se pudo iniciar sesión con Google');
+    error.value = errorMessage(e, t('auth.googleFailed'));
   }
 }
 </script>
 
 <template>
-  <AuthLayout title="Inicia sesión" subtitle="Bienvenido de nuevo a GenTree.">
+  <AuthLayout :title="t('auth.loginTitle')" :subtitle="t('auth.loginSubtitle')">
     <form @submit.prevent="submit">
       <div v-if="error" class="form-error" role="alert">{{ error }}</div>
       <div class="field">
-        <label for="username">Usuario o email</label>
+        <label for="username">{{ t('auth.usernameOrEmail') }}</label>
         <input id="username" v-model="form.username" autocomplete="username" required autofocus />
       </div>
       <div class="field">
-        <label for="password">Contraseña</label>
+        <label for="password">{{ t('auth.password') }}</label>
         <input id="password" v-model="form.password" type="password" autocomplete="current-password" required />
       </div>
-      <button class="btn btn-primary btn-block" :disabled="loading">{{ loading ? 'Entrando…' : 'Entrar' }}</button>
+      <button class="btn btn-primary btn-block" :disabled="loading">{{ loading ? t('auth.loggingIn') : t('auth.login') }}</button>
     </form>
     <GoogleButton @credential="google" @error="error = $event" />
     <p class="switch muted">
-      ¿No tienes cuenta? <RouterLink :to="{ name: 'register', query: route.query }">Regístrate</RouterLink>
+      {{ t('auth.noAccount') }} <RouterLink :to="{ name: 'register', query: route.query }">{{ t('auth.signUp') }}</RouterLink>
     </p>
   </AuthLayout>
 </template>

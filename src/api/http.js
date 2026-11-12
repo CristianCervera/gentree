@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { i18n, t } from '@/i18n/index.js';
 
 export const API_URL = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
 
@@ -13,6 +14,7 @@ export const http = axios.create({ baseURL: `${API_URL}/api` });
 http.interceptors.request.use((cfg) => {
   const token = tokenStorage.get();
   if (token) cfg.headers.Authorization = `Bearer ${token}`;
+  cfg.headers['Accept-Language'] = i18n.global.locale.value;
   return cfg;
 });
 
@@ -32,10 +34,10 @@ http.interceptors.response.use(
 );
 
 /** Mensaje de error legible a partir de un error de axios. */
-export function errorMessage(err, fallback = 'Ha ocurrido un error') {
+export function errorMessage(err, fallback) {
   if (err?.response?.data?.error) return err.response.data.error;
-  if (err?.code === 'ERR_NETWORK') return 'No se puede conectar con el servidor';
-  return fallback;
+  if (err?.code === 'ERR_NETWORK') return t('common.networkError');
+  return fallback || t('common.error');
 }
 
 /** Convierte una URL de foto del backend (/uploads/...) en absoluta. */

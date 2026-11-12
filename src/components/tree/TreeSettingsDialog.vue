@@ -1,5 +1,6 @@
 <script setup>
 import { reactive, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import BaseModal from '@/components/BaseModal.vue';
 import { treesApi } from '@/api/index.js';
 import { errorMessage } from '@/api/http.js';
@@ -7,6 +8,7 @@ import { errorMessage } from '@/api/http.js';
 const props = defineProps({ tree: { type: Object, required: true } });
 const emit = defineEmits(['close', 'saved', 'deleted']);
 
+const { t } = useI18n();
 const form = reactive({ name: props.tree.name, description: props.tree.description });
 const error = ref('');
 const saving = ref(false);
@@ -25,7 +27,7 @@ async function submit() {
 }
 
 async function remove() {
-  if (!confirm(`¿Eliminar el árbol «${props.tree.name}» y todas sus personas? Esta acción no se puede deshacer.`)) return;
+  if (!confirm(t('trees.confirmDelete', { name: props.tree.name }))) return;
   try {
     await treesApi.remove(props.tree.id);
     emit('deleted');
@@ -36,23 +38,23 @@ async function remove() {
 </script>
 
 <template>
-  <BaseModal title="Ajustes del árbol" @close="emit('close')">
+  <BaseModal :title="t('treeSettings.title')" @close="emit('close')">
     <form id="tree-settings" @submit.prevent="submit">
       <div v-if="error" class="form-error">{{ error }}</div>
       <div class="field">
-        <label for="tn">Nombre</label>
+        <label for="tn">{{ t('treeSettings.name') }}</label>
         <input id="tn" v-model="form.name" required maxlength="120" />
       </div>
       <div class="field">
-        <label for="td">Descripción</label>
+        <label for="td">{{ t('treeSettings.description') }}</label>
         <textarea id="td" v-model="form.description" maxlength="2000" rows="3" />
       </div>
     </form>
     <template #footer>
-      <button v-if="tree.role === 'owner'" class="btn btn-danger" type="button" @click="remove">Eliminar árbol</button>
+      <button v-if="tree.role === 'owner'" class="btn btn-danger" type="button" @click="remove">{{ t('trees.deleteTree') }}</button>
       <span class="spacer" />
-      <button class="btn" type="button" @click="emit('close')">Cancelar</button>
-      <button class="btn btn-primary" type="submit" form="tree-settings" :disabled="saving">Guardar</button>
+      <button class="btn" type="button" @click="emit('close')">{{ t('common.cancel') }}</button>
+      <button class="btn btn-primary" type="submit" form="tree-settings" :disabled="saving">{{ t('common.save') }}</button>
     </template>
   </BaseModal>
 </template>
