@@ -1,9 +1,13 @@
 <script setup>
-import { onMounted, ref } from 'vue';
+import { onMounted, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useAuthStore } from '@/stores/auth.js';
+import { usePreferencesStore } from '@/stores/preferences.js';
 
 const emit = defineEmits(['credential', 'error']);
+const { t } = useI18n();
 const auth = useAuthStore();
+const prefs = usePreferencesStore();
 const el = ref(null);
 const available = ref(false);
 
@@ -15,7 +19,7 @@ function loadGsi() {
     s.src = 'https://accounts.google.com/gsi/client';
     s.async = true;
     s.onload = resolve;
-    s.onerror = () => reject(new Error('No se pudo cargar Google'));
+    s.onerror = () => reject(new Error(t('auth.googleLoadFailed')));
     document.head.appendChild(s);
   });
   return scriptPromise;
@@ -31,23 +35,32 @@ onMounted(async () => {
       client_id: auth.googleClientId,
       callback: (res) => emit('credential', res.credential),
     });
-    window.google.accounts.id.renderButton(el.value, {
-      theme: 'outline',
-      size: 'large',
-      text: 'continue_with',
-      shape: 'pill',
-      locale: 'es',
-      width: el.value.clientWidth || 320,
-    });
+    render();
   } catch (e) {
     emit('error', e.message);
   }
 });
+
+function render() {
+  if (!el.value || !window.google?.accounts?.id) return;
+  el.value.innerHTML = '';
+  window.google.accounts.id.renderButton(el.value, {
+    theme: prefs.resolvedTheme === 'dark' ? 'filled_black' : 'outline',
+    size: 'large',
+    text: 'continue_with',
+    shape: 'pill',
+    locale: prefs.locale,
+    width: Math.min(el.value.clientWidth || 320, 400),
+  });
+}
+
+// Repinta el botón con el idioma y el tema actuales
+watch(() => [prefs.locale, prefs.resolvedTheme], render);
 </script>
 
 <template>
   <div v-if="available" class="google">
-    <div class="divider"><span>o</span></div>
+    <div class="divider"><span>{{ t('auth.or') }}</span></div>
     <div ref="el" class="google__btn" />
   </div>
 </template>

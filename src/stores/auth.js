@@ -2,6 +2,7 @@ import { defineStore } from 'pinia';
 import { authApi } from '@/api/index.js';
 import { tokenStorage } from '@/api/http.js';
 import { connectSocket, disconnectSocket } from '@/services/socket.js';
+import { usePreferencesStore } from './preferences.js';
 
 export const useAuthStore = defineStore('auth', {
   state: () => ({
@@ -21,6 +22,7 @@ export const useAuthStore = defineStore('auth', {
         try {
           const { user } = await authApi.me();
           this.user = user;
+          usePreferencesStore().fromUser(user);
           connectSocket(this.token);
         } catch {
           this.clear();
@@ -42,19 +44,27 @@ export const useAuthStore = defineStore('auth', {
       this.user = user;
       tokenStorage.set(token);
       connectSocket(token);
+      usePreferencesStore().fromUser(user);
     },
     async login(credentials) {
       this.setSession(await authApi.login(credentials));
     },
     async register(data) {
-      this.setSession(await authApi.register(data));
+      // La cuenta nueva hereda el idioma y el tema elegidos antes de registrarse
+      this.setSession(await authApi.register({ ...data, ...usePreferencesStore().toJSON() }));
     },
     async loginWithGoogle(credential) {
-      this.setSession(await authApi.google(credential));
+      this.setSession(await authApi.google(credential, usePreferencesStore().toJSON()));
     },
     async updateProfile(data) {
       const { user } = await authApi.updateMe(data);
       this.user = user;
+    },
+    /** Cambia idioma/tema: se aplica al momento y se guarda en la cuenta si hay sesión. */
+    async updatePreferences(patch) {
+      const prefs = usePreferencesStore();
+      const user = await prefs.update(patch, { persist: this.isAuthenticated });
+      if (user) this.user = user;
     },
     clear() {
       this.token = null;

@@ -1,5 +1,6 @@
 <script setup>
 import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { assetUrl } from '@/api/http.js';
 import { getRelatives, initials } from '@/utils/family.js';
 
@@ -12,60 +13,61 @@ const props = defineProps({
 });
 const emit = defineEmits(['close', 'select', 'edit', 'add', 'link', 'unlink', 'make-root', 'delete']);
 
+const { t } = useI18n();
 const relatives = computed(() => getRelatives(props.person.id, props.persons, props.relationships));
 const photo = computed(() => assetUrl(props.person.photoUrl));
 
 const groups = computed(() => [
-  { key: 'parents', label: 'Progenitores', items: relatives.value.parents, removable: true },
-  { key: 'partners', label: 'Parejas', items: relatives.value.partners, removable: true },
-  { key: 'children', label: 'Hijos', items: relatives.value.children, removable: true },
-  { key: 'siblings', label: 'Hermanos', items: relatives.value.siblings, removable: false },
+  { key: 'parents', items: relatives.value.parents, removable: true },
+  { key: 'partners', items: relatives.value.partners, removable: true },
+  { key: 'children', items: relatives.value.children, removable: true },
+  { key: 'siblings', items: relatives.value.siblings, removable: false },
 ]);
 const hasRelatives = computed(() => groups.value.some((g) => g.items.length));
 </script>
 
 <template>
   <aside class="panel">
-    <button class="icon-btn panel__close" aria-label="Cerrar" @click="emit('close')">✕</button>
+    <button class="icon-btn panel__close" :aria-label="t('common.close')" @click="emit('close')">✕</button>
     <div class="panel__photo">
       <img v-if="photo" :src="photo" :alt="person.name" />
       <span v-else>{{ initials(person.name) }}</span>
     </div>
     <h2 class="panel__name">{{ person.name }}</h2>
-    <div v-if="isRoot" class="panel__root"><span class="badge badge-accent">★ Persona raíz</span></div>
+    <div v-if="isRoot" class="panel__root"><span class="badge badge-accent">★ {{ t('editor.rootPerson') }}</span></div>
     <p v-if="person.description" class="panel__desc">{{ person.description }}</p>
-    <p v-else class="panel__desc muted">Sin descripción.</p>
+    <p v-else class="panel__desc muted">{{ t('person.noDescription') }}</p>
 
     <div v-if="canEdit" class="panel__actions">
-      <button class="btn btn-sm" @click="emit('edit')">✎ Editar</button>
-      <button v-if="!isRoot" class="btn btn-sm" @click="emit('make-root')">★ Hacer raíz</button>
-      <button class="btn btn-sm btn-danger" @click="emit('delete')">Eliminar</button>
+      <button class="btn btn-sm" @click="emit('edit')">✎ {{ t('common.edit') }}</button>
+      <button v-if="!isRoot" class="btn btn-sm" @click="emit('make-root')">★ {{ t('person.makeRoot') }}</button>
+      <button class="btn btn-sm btn-danger" @click="emit('delete')">{{ t('common.delete') }}</button>
     </div>
 
     <section v-if="canEdit" class="panel__section">
-      <h3>Añadir familiar</h3>
+      <h3>{{ t('person.addRelative') }}</h3>
       <div class="add-grid">
-        <button class="btn btn-sm" @click="emit('add', 'parent')" :disabled="relatives.parents.length >= 2">＋ Progenitor</button>
-        <button class="btn btn-sm" @click="emit('add', 'partner')">＋ Pareja</button>
-        <button class="btn btn-sm" @click="emit('add', 'child')">＋ Hijo/a</button>
+        <button class="btn btn-sm" @click="emit('add', 'parent')" :disabled="relatives.parents.length >= 2">＋ {{ t('person.addParent') }}</button>
+        <button class="btn btn-sm" @click="emit('add', 'partner')">＋ {{ t('person.addPartner') }}</button>
+        <button class="btn btn-sm" @click="emit('add', 'child')">＋ {{ t('person.addChild') }}</button>
         <button
           class="btn btn-sm"
           @click="emit('add', 'sibling')"
           :disabled="!relatives.parents.length"
-          :title="relatives.parents.length ? '' : 'Añade antes un progenitor'"
+          :title="relatives.parents.length ? '' : t('person.needParent')"
         >
-          ＋ Hermano/a
+          ＋ {{ t('person.addSibling') }}
         </button>
       </div>
-      <button class="btn btn-sm btn-ghost link-btn" @click="emit('link')">⇄ Relacionar con alguien del árbol</button>
+      <button class="btn btn-sm btn-ghost link-btn" @click="emit('link')">⇄ {{ t('person.linkExisting') }}</button>
     </section>
 
     <section class="panel__section">
-      <h3>Familia</h3>
-      <p v-if="!hasRelatives" class="muted small">Todavía no tiene familiares en el árbol.</p>
+      <h3>{{ t('person.family') }}</h3>
+      <p v-if="!hasRelatives" class="muted small">{{ t('person.noRelatives') }}</p>
       <template v-for="g in groups" :key="g.key">
         <div v-if="g.items.length" class="rel-group">
-          <span class="label">{{ g.label }}</span>
+          <span class="label">{{ t(`person.${g.key}`) }}</span>
           <ul>
             <li v-for="r in g.items" :key="r.person.id">
               <button class="rel" @click="emit('select', r.person.id)">
@@ -75,7 +77,7 @@ const hasRelatives = computed(() => groups.value.some((g) => g.items.length));
               <button
                 v-if="canEdit && g.removable"
                 class="icon-btn"
-                title="Quitar relación (no borra a la persona)"
+                :title="t('person.unlink')"
                 @click="emit('unlink', r)"
               >
                 ✕

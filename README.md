@@ -17,10 +17,18 @@ La API vive en el repositorio [`gentree-back`](https://github.com/CristianCerver
   Los cambios se ven en tiempo real.
 - **Mensajes** directos entre usuarios en tiempo real (Socket.IO), con no leídos,
   confirmación de lectura e indicador de "escribiendo…".
+- **Español e inglés** ([vue-i18n](https://vue-i18n.intlify.dev)). Antes de iniciar sesión se usa el idioma
+  del navegador; los errores de la API también llegan traducidos.
+- **Tema claro, oscuro o del sistema**, sin parpadeo al cargar.
+- El idioma y el tema **se guardan en la cuenta del usuario** y se aplican en todos sus dispositivos
+  (se cambian desde el menú de usuario, la página de perfil o la pantalla de acceso).
+- **Móvil y escritorio**: en móvil hay barra de navegación inferior, los diálogos se abren como hoja
+  inferior y la ficha de la persona ocupa la mitad baja de la pantalla. Es una **PWA instalable**
+  (manifest e iconos) y respeta las zonas seguras del notch.
 
 ## Stack
 
-Vue 3 (`<script setup>`) · Vite · Vue Router · Pinia · Axios · Socket.IO client · Vue Flow · dagre · Vitest
+Vue 3 (`<script setup>`) · Vite · Vue Router · Pinia · vue-i18n · Axios · Socket.IO client · Vue Flow · dagre · Vitest
 
 ## Puesta en marcha
 
@@ -52,13 +60,18 @@ El **login con Google** no necesita configuración aquí: el frontend pide el cl
 ```
 src/
 ├── api/            # cliente HTTP (axios) y llamadas a la API
-├── components/     # componentes reutilizables (modales, avatar, buscador de usuarios…)
+├── components/     # componentes reutilizables (modales, avatar, buscador, selector de idioma/tema…)
 │   └── tree/       # nodo de persona, ficha lateral, diálogos del editor de árboles
+├── i18n/           # traducciones (es.js, en.js) y configuración de vue-i18n
 ├── router/         # rutas y guardas de autenticación
 ├── services/       # conexión Socket.IO
-├── stores/         # Pinia: auth, mensajes, notificaciones
+├── stores/         # Pinia: auth, preferencias (idioma/tema), mensajes, notificaciones
 ├── utils/family.js # cálculo del layout del árbol y de los familiares
 └── views/          # páginas: login, registro, árboles, editor, mensajes, perfil
 ```
+
+Los colores están definidos como variables CSS en `src/styles/main.css`; el tema oscuro las
+redefine bajo `:root[data-theme='dark']`. Para añadir un idioma, crea `src/i18n/<código>.js`,
+regístralo en `src/i18n/index.js` y añade el código a `LOCALES` en el backend.
 
 Tests: `npm test`.

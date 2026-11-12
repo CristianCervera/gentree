@@ -1,11 +1,13 @@
 <script setup>
 import { Handle, Position } from '@vue-flow/core';
+import { useI18n } from 'vue-i18n';
 
 defineProps({ data: { type: Object, required: true } });
+const { t } = useI18n();
 </script>
 
 <template>
-  <div class="union" :class="{ 'union--couple': data.couple }" :title="data.couple ? 'Pareja' : ''">
+  <div class="union" :class="{ 'union--couple': data.couple }" :title="data.couple ? t('editor.couple') : ''">
     <Handle type="target" :position="Position.Top" class="union__handle" :connectable="false" />
     <Handle type="source" :position="Position.Bottom" class="union__handle" :connectable="false" />
   </div>

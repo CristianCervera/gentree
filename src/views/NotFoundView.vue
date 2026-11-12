@@ -1,7 +1,13 @@
+<script setup>
+import { useI18n } from 'vue-i18n';
+
+const { t } = useI18n();
+</script>
+
 <template>
   <div class="page empty">
-    <h1>Página no encontrada</h1>
-    <p>Esta rama del árbol no existe.</p>
-    <RouterLink to="/" class="btn btn-primary">Volver al inicio</RouterLink>
+    <h1>{{ t('notFound.title') }}</h1>
+    <p>{{ t('notFound.text') }}</p>
+    <RouterLink to="/" class="btn btn-primary">{{ t('notFound.home') }}</RouterLink>
   </div>
 </template>

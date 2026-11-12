@@ -1,5 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import BaseModal from '@/components/BaseModal.vue';
 import { treesApi } from '@/api/index.js';
 import { errorMessage } from '@/api/http.js';
@@ -11,13 +12,14 @@ const props = defineProps({
 });
 const emit = defineEmits(['close', 'saved']);
 
+const { t, locale } = useI18n();
 const kind = ref('parentOf');
 const otherId = ref('');
 const error = ref('');
 const saving = ref(false);
 
 const others = computed(() =>
-  props.persons.filter((p) => p.id !== props.person.id).sort((a, b) => a.name.localeCompare(b.name, 'es')),
+  props.persons.filter((p) => p.id !== props.person.id).sort((a, b) => a.name.localeCompare(b.name, locale.value)),
 );
 
 async function submit() {
@@ -34,7 +36,7 @@ async function submit() {
     await treesApi.addRelationship(props.treeId, body);
     emit('saved');
   } catch (e) {
-    error.value = errorMessage(e, 'No se pudo crear la relación');
+    error.value = errorMessage(e, t('person.link.failed'));
   } finally {
     saving.value = false;
   }
@@ -42,29 +44,29 @@ async function submit() {
 </script>
 
 <template>
-  <BaseModal :title="`Relacionar a ${person.name}`" @close="emit('close')">
+  <BaseModal :title="t('person.link.title', { name: person.name })" @close="emit('close')">
     <form id="link-form" @submit.prevent="submit">
       <div v-if="error" class="form-error">{{ error }}</div>
-      <p class="muted">Vincula a {{ person.name }} con alguien que ya está en el árbol.</p>
+      <p class="muted">{{ t('person.link.intro', { name: person.name }) }}</p>
       <div class="field">
         <span class="label">{{ person.name }}…</span>
         <div class="segmented">
-          <label><input v-model="kind" type="radio" value="parentOf" /> es progenitor de</label>
-          <label><input v-model="kind" type="radio" value="childOf" /> es hijo/a de</label>
-          <label><input v-model="kind" type="radio" value="partnerOf" /> es pareja de</label>
+          <label><input v-model="kind" type="radio" value="parentOf" /> {{ t('person.link.parentOf') }}</label>
+          <label><input v-model="kind" type="radio" value="childOf" /> {{ t('person.link.childOf') }}</label>
+          <label><input v-model="kind" type="radio" value="partnerOf" /> {{ t('person.link.partnerOf') }}</label>
         </div>
       </div>
       <div class="field">
-        <label for="other">Persona</label>
+        <label for="other">{{ t('person.link.person') }}</label>
         <select id="other" v-model="otherId" required>
-          <option value="" disabled>Elige una persona…</option>
+          <option value="" disabled>{{ t('person.link.choose') }}</option>
           <option v-for="p in others" :key="p.id" :value="p.id">{{ p.name }}</option>
         </select>
       </div>
     </form>
     <template #footer>
-      <button class="btn" type="button" @click="emit('close')">Cancelar</button>
-      <button class="btn btn-primary" type="submit" form="link-form" :disabled="saving || !otherId">Relacionar</button>
+      <button class="btn" type="button" @click="emit('close')">{{ t('common.cancel') }}</button>
+      <button class="btn btn-primary" type="submit" form="link-form" :disabled="saving || !otherId">{{ t('person.link.submit') }}</button>
     </template>
   </BaseModal>
 </template>

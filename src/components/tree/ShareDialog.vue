@@ -1,5 +1,6 @@
 <script setup>
 import { onMounted, ref, computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import BaseModal from '@/components/BaseModal.vue';
 import UserSearch from '@/components/UserSearch.vue';
 import UserAvatar from '@/components/UserAvatar.vue';
@@ -9,6 +10,7 @@ import { useToastStore } from '@/stores/toast.js';
 
 const props = defineProps({ tree: { type: Object, required: true } });
 const emit = defineEmits(['close']);
+const { t } = useI18n();
 const toast = useToastStore();
 
 const shares = ref([]);
@@ -32,7 +34,7 @@ async function add(user) {
   error.value = '';
   try {
     await treesApi.share(props.tree.id, user.id, newRole.value);
-    toast.success(`Árbol compartido con ${user.displayName}`);
+    toast.success(t('share.done', { name: user.displayName }));
     await load();
   } catch (e) {
     error.value = errorMessage(e);
@@ -61,39 +63,39 @@ onMounted(load);
 </script>
 
 <template>
-  <BaseModal :title="`Compartir «${tree.name}»`" width="540px" @close="emit('close')">
+  <BaseModal :title="t('share.title', { name: tree.name })" width="540px" @close="emit('close')">
     <div v-if="error" class="form-error">{{ error }}</div>
-    <p class="muted">Solo tú y las personas de esta lista podéis ver el árbol.</p>
+    <p class="muted">{{ t('share.intro') }}</p>
 
     <div class="add">
-      <UserSearch class="add__search" :exclude="excluded" placeholder="Añadir usuario por nombre o @usuario…" @select="add" />
-      <select v-model="newRole" class="input add__role" aria-label="Permiso">
-        <option value="viewer">Solo lectura</option>
-        <option value="editor">Puede editar</option>
+      <UserSearch class="add__search" :exclude="excluded" :placeholder="t('share.addPlaceholder', { at: '@' })" @select="add" />
+      <select v-model="newRole" class="input add__role" :aria-label="t('share.permission')">
+        <option value="viewer">{{ t('trees.roles.viewer') }}</option>
+        <option value="editor">{{ t('trees.roles.editor') }}</option>
       </select>
     </div>
 
-    <p v-if="loading" class="muted">Cargando…</p>
+    <p v-if="loading" class="muted">{{ t('common.loading') }}</p>
     <ul v-else class="list">
       <li class="list__item">
         <UserAvatar :name="tree.owner.displayName" :src="tree.owner.avatarUrl" :size="34" />
         <div class="list__who">
           <strong>{{ tree.owner.displayName }}</strong>
-          <span class="muted">@{{ tree.owner.username }}</span>
+          <span class="muted">{{ '@' + tree.owner.username }}</span>
         </div>
-        <span class="badge badge-accent">Propietario</span>
+        <span class="badge badge-accent">{{ t('trees.roles.owner') }}</span>
       </li>
       <li v-for="s in shares" :key="s.user.id" class="list__item">
         <UserAvatar :name="s.user.displayName" :src="s.user.avatarUrl" :size="34" />
         <div class="list__who">
           <strong>{{ s.user.displayName }}</strong>
-          <span class="muted">@{{ s.user.username }}</span>
+          <span class="muted">{{ '@' + s.user.username }}</span>
         </div>
         <select :value="s.role" class="input list__role" @change="changeRole(s, $event.target.value)">
-          <option value="viewer">Solo lectura</option>
-          <option value="editor">Puede editar</option>
+          <option value="viewer">{{ t('trees.roles.viewer') }}</option>
+          <option value="editor">{{ t('trees.roles.editor') }}</option>
         </select>
-        <button class="icon-btn" title="Quitar acceso" @click="remove(s)">✕</button>
+        <button class="icon-btn" :title="t('share.revoke')" @click="remove(s)">✕</button>
       </li>
     </ul>
   </BaseModal>
@@ -110,6 +112,14 @@ onMounted(load);
 }
 .add__role {
   width: auto;
+}
+@media (max-width: 640px) {
+  .add {
+    flex-direction: column;
+  }
+  .add__role {
+    width: 100%;
+  }
 }
 .list {
   list-style: none;

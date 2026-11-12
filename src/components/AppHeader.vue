@@ -1,10 +1,13 @@
 <script setup>
 import { ref } from 'vue';
 import { useRouter } from 'vue-router';
+import { useI18n } from 'vue-i18n';
 import { useAuthStore } from '@/stores/auth.js';
 import { useMessagesStore } from '@/stores/messages.js';
 import UserAvatar from './UserAvatar.vue';
+import PrefsSwitcher from './PrefsSwitcher.vue';
 
+const { t } = useI18n();
 const auth = useAuthStore();
 const messages = useMessagesStore();
 const router = useRouter();
@@ -21,17 +24,18 @@ function logout() {
   <header class="header">
     <RouterLink to="/trees" class="brand">
       <img src="/favicon.svg" alt="" width="28" height="28" />
-      <span>GenTree</span>
+      <span>{{ t('app.name') }}</span>
     </RouterLink>
     <nav class="nav">
-      <RouterLink to="/trees" class="nav__link">Mis árboles</RouterLink>
+      <RouterLink to="/trees" class="nav__link">{{ t('nav.trees') }}</RouterLink>
       <RouterLink to="/messages" class="nav__link">
-        Mensajes
+        {{ t('nav.messages') }}
         <span v-if="messages.unreadCount" class="nav__badge">{{ messages.unreadCount > 99 ? '99+' : messages.unreadCount }}</span>
       </RouterLink>
     </nav>
+    <span class="spacer" />
     <div class="user" @keydown.esc="menuOpen = false">
-      <button class="user__btn" :aria-expanded="menuOpen" @click="menuOpen = !menuOpen">
+      <button class="user__btn" :aria-expanded="menuOpen" :aria-label="t('nav.settings')" @click="menuOpen = !menuOpen">
         <UserAvatar :name="auth.user.displayName" :src="auth.user.avatarUrl" :size="32" />
         <span class="user__name">{{ auth.user.displayName }}</span>
       </button>
@@ -39,10 +43,13 @@ function logout() {
       <div v-if="menuOpen" class="user__menu card">
         <div class="user__info">
           <strong>{{ auth.user.displayName }}</strong>
-          <span class="muted">@{{ auth.user.username }}</span>
+          <span class="muted">{{ '@' + auth.user.username }}</span>
         </div>
-        <RouterLink to="/profile" class="user__item" @click="menuOpen = false">Mi perfil</RouterLink>
-        <button class="user__item" @click="logout">Cerrar sesión</button>
+        <div class="user__prefs">
+          <PrefsSwitcher />
+        </div>
+        <RouterLink to="/profile" class="user__item" @click="menuOpen = false">{{ t('nav.profile') }}</RouterLink>
+        <button class="user__item" @click="logout">{{ t('nav.logout') }}</button>
       </div>
     </div>
   </header>
@@ -56,6 +63,8 @@ function logout() {
   align-items: center;
   gap: 24px;
   padding: 0 20px;
+  padding-top: env(safe-area-inset-top, 0px);
+  box-sizing: content-box;
   background: var(--c-surface);
   border-bottom: 1px solid var(--c-border);
   position: relative;
@@ -73,7 +82,6 @@ function logout() {
 .nav {
   display: flex;
   gap: 4px;
-  flex: 1;
 }
 .nav__link {
   position: relative;
@@ -96,7 +104,7 @@ function logout() {
 }
 .nav__badge {
   background: var(--c-accent);
-  color: #fff;
+  color: var(--c-on-primary);
   border-radius: 999px;
   font-size: 0.7rem;
   font-weight: 700;
@@ -128,7 +136,7 @@ function logout() {
   position: absolute;
   right: 0;
   top: calc(100% + 6px);
-  min-width: 200px;
+  width: 280px;
   padding: 6px;
   display: flex;
   flex-direction: column;
@@ -137,13 +145,17 @@ function logout() {
   display: flex;
   flex-direction: column;
   padding: 8px 10px;
-  border-bottom: 1px solid var(--c-border);
-  margin-bottom: 4px;
   font-size: 0.9rem;
+}
+.user__prefs {
+  padding: 10px;
+  margin-bottom: 4px;
+  border-top: 1px solid var(--c-border);
+  border-bottom: 1px solid var(--c-border);
 }
 .user__item {
   text-align: left;
-  padding: 8px 10px;
+  padding: 10px;
   border: none;
   background: none;
   border-radius: 6px;
@@ -157,16 +169,20 @@ function logout() {
 }
 @media (max-width: 640px) {
   .header {
-    gap: 10px;
     padding: 0 12px;
+    padding-top: env(safe-area-inset-top, 0px);
   }
-  .brand span,
+  /* En móvil la navegación pasa a la barra inferior */
+  .nav,
   .user__name {
     display: none;
   }
-  .nav__link {
-    padding: 8px;
-    font-size: 0.9rem;
+  .user__menu {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    top: calc(var(--header-h) + env(safe-area-inset-top, 0px) + 6px);
+    width: auto;
   }
 }
 </style>

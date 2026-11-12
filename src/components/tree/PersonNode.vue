@@ -1,10 +1,12 @@
 <script setup>
 import { computed } from 'vue';
 import { Handle, Position } from '@vue-flow/core';
+import { useI18n } from 'vue-i18n';
 import { assetUrl } from '@/api/http.js';
 import { initials } from '@/utils/family.js';
 
 const props = defineProps({ data: { type: Object, required: true } });
+const { t } = useI18n();
 const person = computed(() => props.data.person);
 const photo = computed(() => assetUrl(person.value.photoUrl));
 const hue = computed(() => [...person.value.name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7));
@@ -13,8 +15,8 @@ const hue = computed(() => [...person.value.name].reduce((h, c) => (h * 31 + c.c
 <template>
   <div class="pnode" :class="{ 'pnode--root': data.isRoot, 'pnode--selected': data.isSelected }">
     <Handle type="target" :position="Position.Top" class="pnode__handle" :connectable="false" />
-    <span v-if="data.isRoot" class="pnode__root" title="Persona raíz">★</span>
-    <div class="pnode__photo" :style="{ '--hue': hue }">
+    <span v-if="data.isRoot" class="pnode__root" :title="t('editor.rootPerson')">★</span>
+    <div class="pnode__photo hue-bg" :style="{ '--hue': hue }">
       <img v-if="photo" :src="photo" :alt="person.name" draggable="false" />
       <span v-else>{{ initials(person.name) }}</span>
     </div>
@@ -68,8 +70,6 @@ const hue = computed(() => [...person.value.name].reduce((h, c) => (h * 31 + c.c
   place-items: center;
   font-size: 1.8rem;
   font-weight: 700;
-  color: hsl(var(--hue) 35% 30%);
-  background: hsl(var(--hue) 40% 88%);
   flex-shrink: 0;
   margin-bottom: 10px;
 }

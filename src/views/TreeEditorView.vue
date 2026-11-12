@@ -1,6 +1,8 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import { useI18n } from 'vue-i18n';
+import { usePreferencesStore } from '@/stores/preferences.js';
 import { VueFlow } from '@vue-flow/core';
 import { Controls } from '@vue-flow/controls';
 import { MiniMap } from '@vue-flow/minimap';
@@ -18,6 +20,8 @@ import ShareDialog from '@/components/tree/ShareDialog.vue';
 import TreeSettingsDialog from '@/components/tree/TreeSettingsDialog.vue';
 import UserAvatar from '@/components/UserAvatar.vue';
 
+const { t } = useI18n();
+const prefs = usePreferencesStore();
 const route = useRoute();
 const router = useRouter();
 const toast = useToastStore();
@@ -40,7 +44,11 @@ const treeId = computed(() => route.params.id);
 const canEdit = computed(() => tree.value && tree.value.role !== 'viewer');
 const selected = computed(() => persons.value.find((p) => p.id === selectedId.value) || null);
 
-const ROLE_LABEL = { owner: 'Propietario', editor: 'Puede editar', viewer: 'Solo lectura' };
+const minimapColors = computed(() =>
+  prefs.resolvedTheme === 'dark'
+    ? { node: '#3a4137', mask: 'rgba(20, 23, 19, 0.7)' }
+    : { node: '#d6d1c3', mask: 'rgba(246, 244, 239, 0.7)' },
+);
 
 const layout = computed(() => layoutFamily(persons.value, relationships.value, { rootId: tree.value?.rootPersonId }));
 const nodes = computed(() =>
@@ -59,7 +67,7 @@ async function load({ silent = false } = {}) {
     loadError.value = '';
     if (selectedId.value && !res.persons.some((p) => p.id === selectedId.value)) selectedId.value = null;
   } catch (e) {
-    loadError.value = errorMessage(e, 'No se pudo cargar el árbol');
+    loadError.value = errorMessage(e, t('editor.loadFailed'));
   } finally {
     loading.value = false;
   }
@@ -108,7 +116,7 @@ async function onPersonSaved(person) {
   personDialog.value = null;
   await load({ silent: true });
   if (isNew) {
-    toast.success(`${person.name} añadido al árbol`);
+    toast.success(t('editor.added', { name: person.name }));
     await nextTick();
     select(person.id, { center: true });
   }
@@ -117,7 +125,7 @@ async function onPersonSaved(person) {
 async function onLinkSaved() {
   linkOpen.value = false;
   await load({ silent: true });
-  toast.success('Relación creada');
+  toast.success(t('editor.linked'));
 }
 
 async function unlink(rel) {
@@ -140,12 +148,12 @@ async function makeRoot() {
 
 async function deletePerson() {
   const p = selected.value;
-  if (!confirm(`¿Eliminar a ${p.name} del árbol? También se borrarán sus relaciones.`)) return;
+  if (!confirm(t('editor.confirmDeletePerson', { name: p.name }))) return;
   try {
     await treesApi.removePerson(treeId.value, p.id);
     selectedId.value = null;
     await load({ silent: true });
-    toast.success(`${p.name} eliminado`);
+    toast.success(t('editor.removed', { name: p.name }));
   } catch (e) {
     toast.error(errorMessage(e));
   }
@@ -158,7 +166,7 @@ async function onSettingsSaved() {
 
 function onTreeDeleted() {
   settingsOpen.value = false;
-  toast.success('Árbol eliminado');
+  toast.success(t('trees.deleted'));
   router.push('/trees');
 }
 
@@ -169,7 +177,7 @@ const offs = [
   }),
   onSocket('tree:removed', ({ treeId: id }) => {
     if (id === treeId.value) {
-      toast.error('Ya no tienes acceso a este árbol');
+      toast.error(t('editor.accessLost'));
       router.push('/trees');
     }
   }),
@@ -189,31 +197,35 @@ watch(
 
 <template>
   <div class="editor">
-    <div v-if="loading" class="editor__state muted">Cargando árbol…</div>
+    <div v-if="loading" class="editor__state muted">{{ t('editor.loading') }}</div>
     <div v-else-if="loadError" class="editor__state">
       <h2>{{ loadError }}</h2>
-      <RouterLink to="/trees" class="btn">Volver a mis árboles</RouterLink>
+      <RouterLink to="/trees" class="btn">{{ t('editor.backToTrees') }}</RouterLink>
     </div>
 
     <template v-else>
       <header class="toolbar">
-        <RouterLink to="/trees" class="icon-btn" title="Volver">←</RouterLink>
+        <RouterLink to="/trees" class="icon-btn" :title="t('common.back')" :aria-label="t('common.back')">←</RouterLink>
         <div class="toolbar__title">
           <h1>{{ tree.name }}</h1>
           <div class="row toolbar__meta">
-            <span class="badge" :class="{ 'badge-primary': tree.role !== 'viewer' }">{{ ROLE_LABEL[tree.role] }}</span>
+            <span class="badge" :class="{ 'badge-primary': tree.role !== 'viewer' }">{{ t(`trees.roles.${tree.role}`) }}</span>
             <template v-if="tree.role !== 'owner'">
               <UserAvatar :name="tree.owner.displayName" :src="tree.owner.avatarUrl" :size="18" />
-              <span class="muted">de {{ tree.owner.displayName }}</span>
+              <span class="muted owner">{{ t('editor.ownedBy', { name: tree.owner.displayName }) }}</span>
             </template>
-            <span class="muted hide-sm">· {{ persons.length }} {{ persons.length === 1 ? 'persona' : 'personas' }}</span>
+            <span class="muted hide-sm">· {{ t('common.persons', persons.length) }}</span>
           </div>
         </div>
         <span class="spacer" />
-        <button class="btn btn-sm" title="Ver todo el árbol" @click="fitAll()">⤢ <span class="hide-sm">Ver todo</span></button>
-        <button v-if="canEdit" class="btn btn-sm" @click="personDialog = {}">＋ <span class="hide-sm">Persona</span></button>
-        <button v-if="canEdit" class="btn btn-sm" title="Ajustes" @click="settingsOpen = true">⚙</button>
-        <button v-if="tree.role === 'owner'" class="btn btn-sm btn-primary" @click="shareOpen = true">Compartir</button>
+        <button class="btn btn-sm" data-action="fit" :title="t('editor.fitViewTitle')" :aria-label="t('editor.fitViewTitle')" @click="fitAll()">
+          ⤢ <span class="hide-sm">{{ t('editor.fitView') }}</span>
+        </button>
+        <button v-if="canEdit" class="btn btn-sm" data-action="add" :title="t('person.form.addTitle')" :aria-label="t('person.form.addTitle')" @click="personDialog = {}">
+          ＋ <span class="hide-sm">{{ t('editor.person') }}</span>
+        </button>
+        <button v-if="canEdit" class="btn btn-sm" :title="t('treeSettings.title')" :aria-label="t('treeSettings.title')" @click="settingsOpen = true">⚙</button>
+        <button v-if="tree.role === 'owner'" class="btn btn-sm btn-primary" @click="shareOpen = true">{{ t('editor.share') }}</button>
       </header>
 
       <div class="workspace" :class="{ 'workspace--panel': selected }">
@@ -233,13 +245,20 @@ watch(
             <template #node-person="props"><PersonNode :data="props.data" /></template>
             <template #node-union="props"><UnionNode :data="props.data" /></template>
             <Controls :show-interactive="false" position="bottom-left" />
-            <MiniMap pannable zoomable position="bottom-right" class="hide-sm" />
+            <MiniMap
+              pannable
+              zoomable
+              position="bottom-right"
+              class="hide-sm"
+              :node-color="minimapColors.node"
+              :mask-color="minimapColors.mask"
+            />
           </VueFlow>
           <div v-if="!persons.length" class="canvas__empty card">
-            <p>Este árbol está vacío.</p>
-            <button v-if="canEdit" class="btn btn-primary" @click="personDialog = {}">Añadir la primera persona</button>
+            <p>{{ t('editor.empty') }}</p>
+            <button v-if="canEdit" class="btn btn-primary" @click="personDialog = {}">{{ t('editor.addFirst') }}</button>
           </div>
-          <p v-else-if="!selected" class="canvas__hint">Pulsa sobre una persona para ver su ficha{{ canEdit ? ' y añadir familiares' : '' }}.</p>
+          <p v-else-if="!selected" class="canvas__hint">{{ canEdit ? t('editor.hintEdit') : t('editor.hint') }}</p>
         </div>
 
         <PersonPanel
@@ -293,7 +312,7 @@ watch(
 
 <style scoped>
 .editor {
-  height: calc(100dvh - var(--header-h));
+  height: 100%;
   display: flex;
   flex-direction: column;
 }
@@ -322,6 +341,12 @@ watch(
 .toolbar__meta {
   gap: 6px;
   font-size: 0.8rem;
+  min-width: 0;
+}
+.owner {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .workspace {
   flex: 1;
@@ -336,7 +361,7 @@ watch(
   position: relative;
   min-width: 0;
   background-color: var(--c-bg);
-  background-image: radial-gradient(#d9d4c6 1px, transparent 1px);
+  background-image: radial-gradient(var(--c-dots) 1px, transparent 1px);
   background-size: 22px 22px;
 }
 .canvas__empty {
@@ -354,7 +379,9 @@ watch(
   transform: translateX(-50%);
   margin: 0;
   padding: 6px 14px;
-  background: rgba(255, 255, 255, 0.85);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  opacity: 0.92;
   border-radius: 999px;
   font-size: 0.82rem;
   color: var(--c-muted);
@@ -373,6 +400,13 @@ watch(
   .workspace--panel {
     grid-template-columns: 1fr;
     grid-template-rows: 1fr 55%;
+  }
+  .toolbar {
+    padding: 8px 10px;
+    gap: 6px;
+  }
+  .toolbar .btn-sm {
+    padding: 6px 10px;
   }
   .side {
     border-left: none;
@@ -408,5 +442,31 @@ watch(
 }
 .vue-flow__edge {
   pointer-events: none;
+}
+/* Controles y minimapa de Vue Flow adaptados al tema */
+.vue-flow__controls {
+  box-shadow: var(--shadow);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+.vue-flow__controls-button {
+  background: var(--c-surface);
+  border-bottom-color: var(--c-border);
+  color: var(--c-text);
+  fill: var(--c-text);
+  width: 32px;
+  height: 32px;
+}
+.vue-flow__controls-button:hover {
+  background: var(--c-surface-2);
+}
+.vue-flow__controls-button svg {
+  fill: currentColor;
+}
+.vue-flow__minimap {
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
 }
 </style>

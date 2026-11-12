@@ -16,7 +16,7 @@ export const authApi = {
   config: () => data(http.get('/config')),
   login: (body) => data(http.post('/auth/login', body)),
   register: (body) => data(http.post('/auth/register', body)),
-  google: (credential) => data(http.post('/auth/google', { credential })),
+  google: (credential, prefs = {}) => data(http.post('/auth/google', { credential, ...prefs })),
   me: () => data(http.get('/auth/me')),
   updateMe: (body) => data(http.patch('/auth/me', body)),
 };
