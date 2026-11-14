@@ -3,7 +3,8 @@ export default {
   common: {
     cancel: 'Cancelar', save: 'Guardar', close: 'Cerrar', back: 'Volver', loading: 'Cargando…', saving: 'Guardando…',
     delete: 'Eliminar', edit: 'Editar', add: 'Añadir', optional: 'opcional', error: 'Ha ocurrido un error',
-    networkError: 'No se puede conectar con el servidor', open: 'Abrir', view: 'Ver',
+    networkError: 'No se puede conectar con el servidor',
+    waking: 'Despertando el servidor… La primera carga puede tardar hasta un minuto.', open: 'Abrir', view: 'Ver',
     persons: 'ninguna persona | {n} persona | {n} personas',
   },
   nav: { trees: 'Mis árboles', messages: 'Mensajes', profile: 'Mi perfil', logout: 'Cerrar sesión', settings: 'Ajustes' },

@@ -55,6 +55,16 @@ Recuerda añadir la URL del frontend a `CLIENT_URL` en el backend.
 El **login con Google** no necesita configuración aquí: el frontend pide el client ID a
 `GET /api/config`. Basta con definir `GOOGLE_CLIENT_ID` en el backend.
 
+## Despliegue gratuito (Cloudflare Pages)
+
+1. En Cloudflare: *Workers & Pages → Create → Pages → Connect to Git* y elige este repositorio.
+2. *Framework preset*: **Vue** · *Build command*: `npm run build` · *Build output directory*: `dist`.
+3. Variable de entorno: `VITE_API_URL` = URL del backend en Render (p. ej. `https://gentree-api.onrender.com`).
+4. Pon la URL que te dé Cloudflare (`https://<proyecto>.pages.dev`) en `CLIENT_URL` del backend.
+
+`public/_redirects` hace que todas las rutas sirvan `index.html` (necesario para Vue Router) y
+`public/_headers` cachea los archivos de `assets/`. Funciona igual en Netlify.
+
 ## Estructura
 
 ```

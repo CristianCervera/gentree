@@ -3,7 +3,8 @@ export default {
   common: {
     cancel: 'Cancel', save: 'Save', close: 'Close', back: 'Back', loading: 'Loading…', saving: 'Saving…',
     delete: 'Delete', edit: 'Edit', add: 'Add', optional: 'optional', error: 'Something went wrong',
-    networkError: 'Cannot connect to the server', open: 'Open', view: 'View',
+    networkError: 'Cannot connect to the server',
+    waking: 'Waking up the server… The first load can take up to a minute.', open: 'Open', view: 'View',
     persons: 'no people | {n} person | {n} people',
   },
   nav: { trees: 'My trees', messages: 'Messages', profile: 'My profile', logout: 'Sign out', settings: 'Settings' },
