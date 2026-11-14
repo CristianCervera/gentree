@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { i18n, t } from '@/i18n/index.js';
+import { requestFinished, requestStarted } from '@/services/serverStatus.js';
 
 export const API_URL = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
 
@@ -15,6 +16,7 @@ http.interceptors.request.use((cfg) => {
   const token = tokenStorage.get();
   if (token) cfg.headers.Authorization = `Bearer ${token}`;
   cfg.headers['Accept-Language'] = i18n.global.locale.value;
+  requestStarted();
   return cfg;
 });
 
@@ -24,8 +26,12 @@ export const setUnauthorizedHandler = (fn) => {
 };
 
 http.interceptors.response.use(
-  (res) => res,
+  (res) => {
+    requestFinished();
+    return res;
+  },
   (err) => {
+    requestFinished();
     if (err.response?.status === 401 && tokenStorage.get() && !err.config?.url?.startsWith('/auth/')) {
       onUnauthorized();
     }

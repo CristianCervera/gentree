@@ -9,6 +9,7 @@ import { useAuthStore } from '@/stores/auth.js';
 import { useMessagesStore } from '@/stores/messages.js';
 import { useToastStore } from '@/stores/toast.js';
 import { onSocket } from '@/services/socket.js';
+import { serverWaking } from '@/services/serverStatus.js';
 
 const { t } = useI18n();
 const auth = useAuthStore();
@@ -68,6 +69,12 @@ onBeforeUnmount(() => offs.forEach((off) => off()));
     </main>
     <TabBar v-if="showTabbar" />
     <ToastStack />
+    <Transition name="waking">
+      <div v-if="serverWaking" class="waking" role="status">
+        <span class="waking__spinner" aria-hidden="true" />
+        {{ t('common.waking') }}
+      </div>
+    </Transition>
   </div>
 </template>
 
@@ -87,6 +94,45 @@ onBeforeUnmount(() => offs.forEach((off) => off()));
 }
 .app:not(.app--tabbar) {
   --tabbar-h: 0px;
+}
+.waking {
+  position: fixed;
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1100;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100vw - 24px);
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  box-shadow: var(--shadow-lg);
+  font-size: 0.88rem;
+}
+.waking__spinner {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 2px solid var(--c-primary-soft);
+  border-top-color: var(--c-primary);
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.waking-enter-active,
+.waking-leave-active {
+  transition: opacity 0.2s;
+}
+.waking-enter-from,
+.waking-leave-to {
+  opacity: 0;
 }
 @media (max-width: 640px) {
   .app--fullscreen.app--tabbar .app__main {
