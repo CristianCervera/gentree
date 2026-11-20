@@ -27,6 +27,7 @@ export default {
     googleFailed: 'Could not continue with Google', googleLoadFailed: 'Could not load Google',
     sessionExpired: 'Your session has expired',
     privacy: 'Privacy', terms: 'Terms',
+    serverUnreachable: 'Cannot reach the server, so Google sign-in is unavailable. Check VITE_API_URL (Cloudflare) and CLIENT_URL (Render).',
   },
   profile: {
     title: 'My profile', noEmail: 'No email', withPassword: 'Username and password', withGoogle: 'Google account',
