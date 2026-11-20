@@ -3,7 +3,6 @@ import { computed } from 'vue';
 import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useAuthStore } from '@/stores/auth.js';
-import PrefsSwitcher from '@/components/PrefsSwitcher.vue';
 import AppIcon from '@/components/AppIcon.vue';
 import AppLogo from '@/components/AppLogo.vue';
 
@@ -86,7 +85,6 @@ const otherRoute = computed(() => (kind.value === 'privacy' ? '/terms' : '/priva
         {{ c.back }}
       </RouterLink>
       <span class="spacer" />
-      <PrefsSwitcher v-if="!auth.isAuthenticated" compact />
     </div>
     <article class="legal__doc">
       <AppLogo :size="56" class="legal__logo" />

@@ -26,7 +26,8 @@ function loadGsi() {
   return scriptPromise;
 }
 
-onMounted(async () => {
+async function start() {
+  unreachable.value = false;
   await auth.loadConfig();
   if (auth.configError) {
     unreachable.value = true;
@@ -44,7 +45,8 @@ onMounted(async () => {
   } catch (e) {
     emit('error', e.message);
   }
-});
+}
+onMounted(start);
 
 function render() {
   if (!el.value || !window.google?.accounts?.id) return;
@@ -64,7 +66,13 @@ watch(() => [prefs.locale, prefs.resolvedTheme], render);
 </script>
 
 <template>
-  <p v-if="unreachable" class="unreachable">{{ t('auth.serverUnreachable') }}</p>
+  <p v-if="auth.configLoading && !available" class="connecting">
+    <span class="spinner" aria-hidden="true" />{{ t('auth.connecting') }}
+  </p>
+  <div v-else-if="unreachable" class="unreachable" role="status">
+    <span>{{ t('auth.serverUnreachable') }}</span>
+    <button type="button" class="btn btn-sm btn-tinted btn-pill" @click="start">{{ t('auth.retry') }}</button>
+  </div>
   <div v-if="available" class="google">
     <div class="divider"><span>{{ t('auth.or') }}</span></div>
     <div ref="el" class="google__btn" />
@@ -72,7 +80,23 @@ watch(() => [prefs.locale, prefs.resolvedTheme], render);
 </template>
 
 <style scoped>
+.connecting {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 22px 0 0;
+  font-size: 0.8125rem;
+  color: var(--c-muted);
+}
+.connecting .spinner {
+  width: 14px;
+  height: 14px;
+}
 .unreachable {
+  display: flex;
+  align-items: center;
+  gap: 12px;
   margin-top: 16px;
   padding: 10px 14px;
   border-radius: var(--radius);

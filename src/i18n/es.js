@@ -28,7 +28,8 @@ export default {
     sessionExpired: 'Tu sesión ha caducado',
     passwordHint: 'Mínimo 8 caracteres.',
     privacy: 'Privacidad', terms: 'Condiciones',
-    serverUnreachable: 'No se puede conectar con el servidor, así que el acceso con Google no está disponible. Revisa VITE_API_URL (Cloudflare) y CLIENT_URL (Render).',
+    serverUnreachable: 'No se ha podido conectar con el servidor. Puede estar arrancando: espera un momento y vuelve a intentarlo.',
+    connecting: 'Conectando con el servidor…', retry: 'Reintentar',
   },
   profile: {
     title: 'Mi perfil', noEmail: 'Sin email', withPassword: 'Usuario y contraseña', withGoogle: 'Cuenta de Google',

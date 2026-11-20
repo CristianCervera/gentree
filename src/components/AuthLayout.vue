@@ -1,6 +1,5 @@
 <script setup>
 import { useI18n } from 'vue-i18n';
-import PrefsSwitcher from './PrefsSwitcher.vue';
 import AppLogo from './AppLogo.vue';
 
 defineProps({ title: String, subtitle: String });
@@ -10,7 +9,6 @@ const { t } = useI18n();
 <template>
   <div class="auth">
     <div class="auth__glow" aria-hidden="true" />
-    <PrefsSwitcher compact class="auth__prefs" />
     <main class="auth__column">
       <AppLogo :size="76" class="auth__logo" />
       <h1 class="auth__title">{{ title }}</h1>
@@ -43,11 +41,6 @@ const { t } = useI18n();
 }
 :root[data-theme='dark'] .auth__glow {
   opacity: 0.55;
-}
-.auth__prefs {
-  position: absolute;
-  top: calc(16px + var(--safe-top));
-  right: 16px;
 }
 .auth__column {
   width: 100%;
