@@ -28,6 +28,8 @@ let onUnauthorized = () => {};
 export const setUnauthorizedHandler = (fn) => {
   onUnauthorized = fn;
 };
+/** Sesión caducada detectada fuera de una petición normal (p. ej. al validar en segundo plano). */
+export const triggerUnauthorized = () => onUnauthorized();
 
 http.interceptors.response.use(
   (res) => {

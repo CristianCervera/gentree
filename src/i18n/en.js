@@ -103,6 +103,7 @@ export default {
     done: 'Tree shared with {name}', revoke: 'Remove access', people: 'People with access',
   },
   treeSettings: { title: 'Tree settings', name: 'Name', description: 'Description' },
+  boot: { slow: 'The server is taking longer than usual. You can keep waiting, try again or sign out.' },
   search: {
     title: 'Search the tree', placeholder: 'Search by name, surnames or description',
     noResults: 'Nobody matches “{q}”.', hint: 'Type to search among {n} people.',

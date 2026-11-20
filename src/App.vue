@@ -6,6 +6,7 @@ import AppSidebar from '@/components/AppSidebar.vue';
 import TabBar from '@/components/TabBar.vue';
 import ToastStack from '@/components/ToastStack.vue';
 import ConfirmHost from '@/components/ConfirmHost.vue';
+import BootSplash from '@/components/BootSplash.vue';
 import { useAuthStore } from '@/stores/auth.js';
 import { useMessagesStore } from '@/stores/messages.js';
 import { useToastStore } from '@/stores/toast.js';
@@ -76,8 +77,11 @@ onBeforeUnmount(() => offs.forEach((off) => off()));
     <TabBar v-if="showTabbar" class="app__tabbar" />
     <ToastStack />
     <ConfirmHost />
+    <Transition name="boot">
+      <BootSplash v-if="!auth.ready" />
+    </Transition>
     <Transition name="waking">
-      <div v-if="serverWaking" class="waking material" role="status">
+      <div v-if="serverWaking && auth.ready" class="waking material" role="status">
         <span class="spinner" aria-hidden="true" />
         {{ t('common.waking') }}
       </div>
@@ -147,6 +151,12 @@ onBeforeUnmount(() => offs.forEach((off) => off()));
   width: 16px;
   height: 16px;
   border-top-color: var(--c-primary);
+}
+.boot-leave-active {
+  transition: opacity 0.3s;
+}
+.boot-leave-to {
+  opacity: 0;
 }
 .waking-enter-active,
 .waking-leave-active {

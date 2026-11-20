@@ -103,6 +103,7 @@ export default {
     done: 'Árbol compartido con {name}', revoke: 'Quitar acceso', people: 'Personas con acceso',
   },
   treeSettings: { title: 'Ajustes del árbol', name: 'Nombre', description: 'Descripción' },
+  boot: { slow: 'El servidor está tardando más de lo normal. Puedes seguir esperando, reintentar o cerrar sesión.' },
   search: {
     title: 'Buscar en el árbol', placeholder: 'Buscar por nombre, apellidos o descripción',
     noResults: 'No hay nadie que coincida con «{q}».', hint: 'Escribe para buscar entre {n} personas.',
