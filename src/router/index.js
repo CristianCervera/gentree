@@ -11,6 +11,7 @@ const routes = [
   // Páginas legales públicas (enlazadas desde la pantalla de consentimiento de Google)
   { path: '/privacy', alias: '/privacidad', name: 'privacy', component: () => import('@/views/LegalView.vue'), meta: { legal: 'privacy' } },
   { path: '/terms', alias: '/condiciones', name: 'terms', component: () => import('@/views/LegalView.vue'), meta: { legal: 'terms' } },
+  { path: '/status', alias: '/estado', name: 'status', component: () => import('@/views/StatusView.vue') },
   { path: '/profile', name: 'profile', component: () => import('@/views/ProfileView.vue'), meta: { auth: true } },
   { path: '/:pathMatch(.*)*', name: 'not-found', component: () => import('@/views/NotFoundView.vue') },
 ];
