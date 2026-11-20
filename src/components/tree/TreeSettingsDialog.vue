@@ -66,11 +66,3 @@ async function remove() {
   </BaseModal>
 </template>
 
-<style scoped>
-@media (max-width: 767px) {
-  .danger-btn {
-    order: 3;
-    flex-basis: 100% !important;
-  }
-}
-</style>
