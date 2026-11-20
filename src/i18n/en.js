@@ -26,6 +26,7 @@ export default {
     loginFailed: 'Could not sign in', registerFailed: 'Could not create the account',
     googleFailed: 'Could not continue with Google', googleLoadFailed: 'Could not load Google',
     sessionExpired: 'Your session has expired',
+    privacy: 'Privacy', terms: 'Terms',
   },
   profile: {
     title: 'My profile', noEmail: 'No email', withPassword: 'Username and password', withGoogle: 'Google account',

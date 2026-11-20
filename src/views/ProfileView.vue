@@ -64,6 +64,10 @@ function logout() {
       <PrefsSwitcher />
     </section>
 
+    <p class="muted profile__legal">
+      <RouterLink to="/privacy">{{ t('auth.privacy') }}</RouterLink> · <RouterLink to="/terms">{{ t('auth.terms') }}</RouterLink>
+    </p>
+
     <button class="btn btn-danger btn-block profile__logout" @click="logout">{{ t('nav.logout') }}</button>
   </div>
 </template>
@@ -90,6 +94,10 @@ function logout() {
 }
 .profile__logout {
   display: none;
+}
+.profile__legal {
+  font-size: 0.85rem;
+  text-align: center;
 }
 @media (max-width: 640px) {
   .profile__card {

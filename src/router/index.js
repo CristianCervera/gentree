@@ -8,6 +8,9 @@ const routes = [
   { path: '/trees', name: 'trees', component: () => import('@/views/TreesView.vue'), meta: { auth: true } },
   { path: '/trees/:id', name: 'tree', component: () => import('@/views/TreeEditorView.vue'), meta: { auth: true, fullscreen: true } },
   { path: '/messages/:userId?', name: 'messages', component: () => import('@/views/MessagesView.vue'), meta: { auth: true, fullscreen: true } },
+  // Páginas legales públicas (enlazadas desde la pantalla de consentimiento de Google)
+  { path: '/privacy', alias: '/privacidad', name: 'privacy', component: () => import('@/views/LegalView.vue'), meta: { legal: 'privacy' } },
+  { path: '/terms', alias: '/condiciones', name: 'terms', component: () => import('@/views/LegalView.vue'), meta: { legal: 'terms' } },
   { path: '/profile', name: 'profile', component: () => import('@/views/ProfileView.vue'), meta: { auth: true } },
   { path: '/:pathMatch(.*)*', name: 'not-found', component: () => import('@/views/NotFoundView.vue') },
 ];

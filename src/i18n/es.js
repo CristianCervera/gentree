@@ -26,6 +26,7 @@ export default {
     loginFailed: 'No se pudo iniciar sesión', registerFailed: 'No se pudo crear la cuenta',
     googleFailed: 'No se pudo continuar con Google', googleLoadFailed: 'No se pudo cargar Google',
     sessionExpired: 'Tu sesión ha caducado',
+    privacy: 'Privacidad', terms: 'Condiciones',
   },
   profile: {
     title: 'Mi perfil', noEmail: 'Sin email', withPassword: 'Usuario y contraseña', withGoogle: 'Cuenta de Google',
