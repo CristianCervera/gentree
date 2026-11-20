@@ -10,6 +10,7 @@ const auth = useAuthStore();
 const prefs = usePreferencesStore();
 const el = ref(null);
 const available = ref(false);
+const unreachable = ref(false);
 
 let scriptPromise = null;
 function loadGsi() {
@@ -27,6 +28,10 @@ function loadGsi() {
 
 onMounted(async () => {
   await auth.loadConfig();
+  if (auth.configError) {
+    unreachable.value = true;
+    return;
+  }
   if (!auth.googleClientId) return;
   available.value = true;
   try {
@@ -59,6 +64,7 @@ watch(() => [prefs.locale, prefs.resolvedTheme], render);
 </script>
 
 <template>
+  <p v-if="unreachable" class="unreachable">{{ t('auth.serverUnreachable') }}</p>
   <div v-if="available" class="google">
     <div class="divider"><span>{{ t('auth.or') }}</span></div>
     <div ref="el" class="google__btn" />
@@ -66,6 +72,15 @@ watch(() => [prefs.locale, prefs.resolvedTheme], render);
 </template>
 
 <style scoped>
+.unreachable {
+  margin-top: 16px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--c-accent-soft);
+  color: var(--c-text);
+  font-size: 0.85rem;
+  text-align: center;
+}
 .divider {
   display: flex;
   align-items: center;

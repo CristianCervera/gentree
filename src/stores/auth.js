@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia';
 import { authApi } from '@/api/index.js';
-import { tokenStorage } from '@/api/http.js';
+import { API_URL, tokenStorage } from '@/api/http.js';
 import { connectSocket, disconnectSocket } from '@/services/socket.js';
 import { usePreferencesStore } from './preferences.js';
 
@@ -10,6 +10,7 @@ export const useAuthStore = defineStore('auth', {
     token: tokenStorage.get(),
     ready: false,
     googleClientId: undefined, // undefined = sin cargar, null = desactivado
+    configError: false, // true si no se pudo contactar con el backend
   }),
   getters: {
     isAuthenticated: (s) => Boolean(s.token && s.user),
@@ -34,9 +35,13 @@ export const useAuthStore = defineStore('auth', {
       if (this.googleClientId !== undefined) return;
       try {
         const cfg = await authApi.config();
+        if (!cfg || typeof cfg !== 'object') throw new Error('respuesta no válida');
         this.googleClientId = cfg.googleClientId || null;
-      } catch {
-        this.googleClientId = null;
+        this.configError = false;
+      } catch (e) {
+        // No se guarda en caché: se reintentará la próxima vez que se muestre el botón
+        this.configError = true;
+        console.error('[GenTree] No se pudo obtener /api/config del backend', API_URL || '(mismo origen)', e);
       }
     },
     setSession({ token, user }) {

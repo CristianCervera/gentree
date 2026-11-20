@@ -27,6 +27,7 @@ export default {
     googleFailed: 'No se pudo continuar con Google', googleLoadFailed: 'No se pudo cargar Google',
     sessionExpired: 'Tu sesión ha caducado',
     privacy: 'Privacidad', terms: 'Condiciones',
+    serverUnreachable: 'No se puede conectar con el servidor, así que el acceso con Google no está disponible. Revisa VITE_API_URL (Cloudflare) y CLIENT_URL (Render).',
   },
   profile: {
     title: 'Mi perfil', noEmail: 'Sin email', withPassword: 'Usuario y contraseña', withGoogle: 'Cuenta de Google',

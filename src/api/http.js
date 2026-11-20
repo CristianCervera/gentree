@@ -2,7 +2,11 @@ import axios from 'axios';
 import { i18n, t } from '@/i18n/index.js';
 import { requestFinished, requestStarted } from '@/services/serverStatus.js';
 
-export const API_URL = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
+// Tolera errores típicos al configurar VITE_API_URL: espacios, barra final o "/api" al final
+export const API_URL = (import.meta.env.VITE_API_URL || '')
+  .trim()
+  .replace(/\/+$/, '')
+  .replace(/\/api$/i, '');
 
 const TOKEN_KEY = 'gentree.token';
 export const tokenStorage = {
