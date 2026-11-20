@@ -4,8 +4,9 @@ import { useAuthStore } from '@/stores/auth.js';
 import { usePreferencesStore } from '@/stores/preferences.js';
 import { useToastStore } from '@/stores/toast.js';
 import { errorMessage } from '@/api/http.js';
+import AppIcon from './AppIcon.vue';
 
-/** Selector de idioma y tema. `compact` muestra solo iconos (pantallas de login). */
+/** Selector de idioma y apariencia. `compact` muestra solo iconos/siglas (pantallas de acceso). */
 defineProps({ compact: Boolean });
 
 const { t } = useI18n();
@@ -18,9 +19,9 @@ const LANGS = [
   { value: 'en', label: 'English', short: 'EN' },
 ];
 const THEMES = [
-  { value: 'light', icon: 'M12 4V2m0 20v-2m8-8h2M2 12h2m13.66-5.66 1.41-1.41M4.93 19.07l1.41-1.41m0-11.32L4.93 4.93m14.14 14.14-1.41-1.41M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10z' },
-  { value: 'dark', icon: 'M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z' },
-  { value: 'system', icon: 'M3 5h18v11H3zm5 15h8m-4-4v4' },
+  { value: 'light', icon: 'sun' },
+  { value: 'dark', icon: 'moon' },
+  { value: 'system', icon: 'display' },
 ];
 
 async function set(patch) {
@@ -34,9 +35,9 @@ async function set(patch) {
 
 <template>
   <div class="prefs" :class="{ 'prefs--compact': compact }">
-    <div class="prefs__group" role="radiogroup" :aria-label="t('prefs.language')">
+    <div class="prefs__group">
       <span v-if="!compact" class="label">{{ t('prefs.language') }}</span>
-      <div class="seg">
+      <div class="seg" role="radiogroup" :aria-label="t('prefs.language')">
         <button
           v-for="l in LANGS"
           :key="l.value"
@@ -52,9 +53,9 @@ async function set(patch) {
         </button>
       </div>
     </div>
-    <div class="prefs__group" role="radiogroup" :aria-label="t('prefs.theme')">
+    <div class="prefs__group">
       <span v-if="!compact" class="label">{{ t('prefs.theme') }}</span>
-      <div class="seg">
+      <div class="seg" role="radiogroup" :aria-label="t('prefs.theme')">
         <button
           v-for="th in THEMES"
           :key="th.value"
@@ -66,9 +67,8 @@ async function set(patch) {
           :title="t(`prefs.${th.value}`)"
           @click="set({ theme: th.value })"
         >
-          <svg class="seg__icon" viewBox="0 0 24 24" aria-hidden="true"><path :d="th.icon" /></svg>
-          <span v-if="!compact">{{ t(`prefs.${th.value}`) }}</span>
-          <span v-else class="sr-only">{{ t(`prefs.${th.value}`) }}</span>
+          <AppIcon :name="th.icon" :size="16" />
+          <span :class="{ 'sr-only': compact }">{{ t(`prefs.${th.value}`) }}</span>
         </button>
       </div>
     </div>
@@ -92,11 +92,10 @@ async function set(patch) {
 }
 .seg {
   display: flex;
-  background: var(--c-surface-2);
-  border: 1px solid var(--c-border);
-  border-radius: 999px;
-  padding: 3px;
   gap: 2px;
+  padding: 2px;
+  border-radius: 9px;
+  background: var(--c-fill);
 }
 .seg__btn {
   flex: 1;
@@ -104,37 +103,28 @@ async function set(patch) {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  border: none;
-  background: transparent;
-  color: var(--c-muted);
-  font: inherit;
-  font-size: 0.85rem;
-  font-weight: 600;
-  padding: 6px 12px;
-  border-radius: 999px;
-  cursor: pointer;
   min-height: 32px;
-  white-space: nowrap;
-}
-.seg__icon {
-  width: 16px;
-  height: 16px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  flex-shrink: 0;
-}
-.seg__btn:hover {
+  padding: 0 12px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
   color: var(--c-text);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.2s, box-shadow 0.2s;
 }
 .seg__btn--on {
   background: var(--c-surface);
-  color: var(--c-primary);
-  box-shadow: var(--shadow);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12), 0 1px 1px rgba(0, 0, 0, 0.04);
+  font-weight: 600;
+}
+:root[data-theme='dark'] .seg__btn--on {
+  background: #636366;
 }
 .prefs--compact .seg__btn {
-  padding: 4px 10px;
+  padding: 0 10px;
 }
 </style>

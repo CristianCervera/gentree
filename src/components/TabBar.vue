@@ -1,48 +1,43 @@
 <script setup>
 import { useI18n } from 'vue-i18n';
 import { useMessagesStore } from '@/stores/messages.js';
+import AppIcon from './AppIcon.vue';
 
+/** Barra de pestañas inferior (móvil), con material translúcido como en iOS. */
 const { t } = useI18n();
 const messages = useMessagesStore();
+const TABS = [
+  { to: '/trees', icon: 'tree', label: 'nav.trees' },
+  { to: '/messages', icon: 'chat', label: 'nav.messages', badge: true },
+  { to: '/profile', icon: 'gear', label: 'nav.settings' },
+];
 </script>
 
 <template>
-  <nav class="tabbar" :aria-label="t('nav.settings')">
-    <RouterLink to="/trees" class="tab">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21v-6m0 0H6v-3m6 3h6v-3M6 12V9m12 3V9M4 5h4v4H4zm12 0h4v4h-4zm-6 0h4v4h-4z" /></svg>
-      <span>{{ t('nav.trees') }}</span>
-    </RouterLink>
-    <RouterLink to="/messages" class="tab">
+  <nav class="tabbar material" :aria-label="t('nav.main')">
+    <RouterLink v-for="tab in TABS" :key="tab.to" :to="tab.to" class="tab">
       <span class="tab__icon">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" /></svg>
-        <span v-if="messages.unreadCount" class="tab__badge">{{ messages.unreadCount > 99 ? '99+' : messages.unreadCount }}</span>
+        <AppIcon :name="tab.icon" :size="26" :stroke="1.7" />
+        <span v-if="tab.badge && messages.unreadCount" class="count-badge tab__badge">
+          {{ messages.unreadCount > 99 ? '99+' : messages.unreadCount }}
+        </span>
       </span>
-      <span>{{ t('nav.messages') }}</span>
-    </RouterLink>
-    <RouterLink to="/profile" class="tab">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 4-6 8-6s8 2 8 6" /></svg>
-      <span>{{ t('nav.profile') }}</span>
+      <span class="tab__label">{{ t(tab.label) }}</span>
     </RouterLink>
   </nav>
 </template>
 
 <style scoped>
 .tabbar {
-  display: none;
-}
-@media (max-width: 640px) {
-  .tabbar {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 30;
-    height: var(--tabbar-h);
-    padding-bottom: var(--safe-bottom);
-    display: flex;
-    background: var(--c-surface);
-    border-top: 1px solid var(--c-border);
-  }
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  display: flex;
+  height: var(--tabbar-h);
+  padding-bottom: var(--safe-bottom);
+  border-top: 1px solid var(--c-border);
 }
 .tab {
   flex: 1;
@@ -51,19 +46,12 @@ const messages = useMessagesStore();
   align-items: center;
   justify-content: center;
   gap: 2px;
-  font-size: 0.72rem;
-  font-weight: 600;
   color: var(--c-muted);
   text-decoration: none;
+  -webkit-touch-callout: none;
 }
-.tab svg {
-  width: 24px;
-  height: 24px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+.tab:hover {
+  text-decoration: none;
 }
 .tab.router-link-active {
   color: var(--c-primary);
@@ -75,13 +63,15 @@ const messages = useMessagesStore();
 .tab__badge {
   position: absolute;
   top: -4px;
-  right: -10px;
-  background: var(--c-accent);
-  color: var(--c-on-primary);
-  border-radius: 999px;
-  font-size: 0.62rem;
-  font-weight: 700;
-  padding: 0 5px;
-  line-height: 16px;
+  left: 16px;
+  height: 18px;
+  min-width: 18px;
+  line-height: 18px;
+  font-size: 0.6875rem;
+}
+.tab__label {
+  font-size: 0.625rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
 }
 </style>

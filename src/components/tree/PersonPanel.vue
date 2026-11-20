@@ -3,6 +3,8 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { assetUrl } from '@/api/http.js';
 import { getRelatives, initials } from '@/utils/family.js';
+import AppIcon from '@/components/AppIcon.vue';
+import UserAvatar from '@/components/UserAvatar.vue';
 
 const props = defineProps({
   person: { type: Object, required: true },
@@ -17,75 +19,112 @@ const { t } = useI18n();
 const relatives = computed(() => getRelatives(props.person.id, props.persons, props.relationships));
 const photo = computed(() => assetUrl(props.person.photoUrl));
 
-const groups = computed(() => [
-  { key: 'parents', items: relatives.value.parents, removable: true },
-  { key: 'partners', items: relatives.value.partners, removable: true },
-  { key: 'children', items: relatives.value.children, removable: true },
-  { key: 'siblings', items: relatives.value.siblings, removable: false },
+const ADD = computed(() => [
+  { relation: 'parent', icon: 'parent', color: '#0A84FF', disabled: relatives.value.parents.length >= 2 },
+  { relation: 'partner', icon: 'heart', color: '#FF375F', disabled: false },
+  { relation: 'child', icon: 'child', color: '#30B0C7', disabled: false },
+  { relation: 'sibling', icon: 'sibling', color: '#AF52DE', disabled: !relatives.value.parents.length, hint: t('person.needParent') },
 ]);
-const hasRelatives = computed(() => groups.value.some((g) => g.items.length));
+const ADD_LABEL = { parent: 'person.addParent', partner: 'person.addPartner', child: 'person.addChild', sibling: 'person.addSibling' };
+
+const groups = computed(() =>
+  [
+    { key: 'parents', items: relatives.value.parents, removable: true },
+    { key: 'partners', items: relatives.value.partners, removable: true },
+    { key: 'children', items: relatives.value.children, removable: true },
+    { key: 'siblings', items: relatives.value.siblings, removable: false },
+  ].filter((g) => g.items.length),
+);
 </script>
 
 <template>
-  <aside class="panel">
-    <button class="icon-btn panel__close" :aria-label="t('common.close')" @click="emit('close')">✕</button>
-    <div class="panel__photo">
-      <img v-if="photo" :src="photo" :alt="person.name" />
-      <span v-else>{{ initials(person.name) }}</span>
-    </div>
-    <h2 class="panel__name">{{ person.name }}</h2>
-    <div v-if="isRoot" class="panel__root"><span class="badge badge-accent">★ {{ t('editor.rootPerson') }}</span></div>
-    <p v-if="person.description" class="panel__desc">{{ person.description }}</p>
-    <p v-else class="panel__desc muted">{{ t('person.noDescription') }}</p>
+  <aside class="panel" :aria-label="person.name">
+    <div class="panel__grabber" aria-hidden="true" />
+    <button class="icon-btn icon-btn--filled icon-btn--sm panel__close" :aria-label="t('common.close')" @click="emit('close')">
+      <AppIcon name="close" :size="15" :stroke="2.5" />
+    </button>
 
-    <div v-if="canEdit" class="panel__actions">
-      <button class="btn btn-sm" @click="emit('edit')">✎ {{ t('common.edit') }}</button>
-      <button v-if="!isRoot" class="btn btn-sm" @click="emit('make-root')">★ {{ t('person.makeRoot') }}</button>
-      <button class="btn btn-sm btn-danger" @click="emit('delete')">{{ t('common.delete') }}</button>
+    <header class="panel__head">
+      <div class="panel__photo monogram">
+        <img v-if="photo" :src="photo" :alt="person.name" />
+        <span v-else>{{ initials(person.name) }}</span>
+      </div>
+      <h2 class="panel__name">{{ person.name }}</h2>
+      <span v-if="isRoot" class="badge badge-accent"><AppIcon name="starFill" :size="12" />{{ t('editor.rootPerson') }}</span>
+      <p class="panel__desc" :class="{ muted: !person.description }">{{ person.description || t('person.noDescription') }}</p>
+    </header>
+
+    <div v-if="canEdit" class="quick">
+      <button class="quick__btn" @click="emit('edit')">
+        <span class="quick__icon"><AppIcon name="pencil" /></span>
+        {{ t('common.edit') }}
+      </button>
+      <button class="quick__btn" :disabled="isRoot" @click="emit('make-root')">
+        <span class="quick__icon"><AppIcon name="star" /></span>
+        {{ t('person.makeRoot') }}
+      </button>
+      <button class="quick__btn" @click="emit('link')">
+        <span class="quick__icon"><AppIcon name="link" /></span>
+        {{ t('person.link.submit') }}
+      </button>
     </div>
 
-    <section v-if="canEdit" class="panel__section">
-      <h3>{{ t('person.addRelative') }}</h3>
-      <div class="add-grid">
-        <button class="btn btn-sm" @click="emit('add', 'parent')" :disabled="relatives.parents.length >= 2">＋ {{ t('person.addParent') }}</button>
-        <button class="btn btn-sm" @click="emit('add', 'partner')">＋ {{ t('person.addPartner') }}</button>
-        <button class="btn btn-sm" @click="emit('add', 'child')">＋ {{ t('person.addChild') }}</button>
+    <section v-if="canEdit" class="group">
+      <h3 class="group__header">{{ t('person.addRelative') }}</h3>
+      <div class="group__body" style="--sep-inset: 58px">
         <button
-          class="btn btn-sm"
-          @click="emit('add', 'sibling')"
-          :disabled="!relatives.parents.length"
-          :title="relatives.parents.length ? '' : t('person.needParent')"
+          v-for="a in ADD"
+          :key="a.relation"
+          class="row-item"
+          :disabled="a.disabled"
+          @click="emit('add', a.relation)"
         >
-          ＋ {{ t('person.addSibling') }}
+          <span class="row-item__icon" :style="{ background: a.color }"><AppIcon :name="a.icon" :size="18" :stroke="2" /></span>
+          <span class="row-item__body">
+            <span class="row-item__title">{{ t(ADD_LABEL[a.relation]) }}</span>
+            <span v-if="a.disabled && a.hint" class="row-item__subtitle">{{ a.hint }}</span>
+          </span>
+          <AppIcon name="plus" :size="18" class="row-item__chevron" />
         </button>
       </div>
-      <button class="btn btn-sm btn-ghost link-btn" @click="emit('link')">⇄ {{ t('person.linkExisting') }}</button>
     </section>
 
-    <section class="panel__section">
-      <h3>{{ t('person.family') }}</h3>
-      <p v-if="!hasRelatives" class="muted small">{{ t('person.noRelatives') }}</p>
-      <template v-for="g in groups" :key="g.key">
-        <div v-if="g.items.length" class="rel-group">
-          <span class="label">{{ t(`person.${g.key}`) }}</span>
-          <ul>
-            <li v-for="r in g.items" :key="r.person.id">
-              <button class="rel" @click="emit('select', r.person.id)">
-                <span class="rel__dot">{{ initials(r.person.name) }}</span>
-                {{ r.person.name }}
-              </button>
-              <button
-                v-if="canEdit && g.removable"
-                class="icon-btn"
-                :title="t('person.unlink')"
-                @click="emit('unlink', r)"
-              >
-                ✕
-              </button>
-            </li>
-          </ul>
+    <section class="group">
+      <h3 class="group__header">{{ t('person.family') }}</h3>
+      <p v-if="!groups.length" class="panel__empty">{{ t('person.noRelatives') }}</p>
+      <div v-for="g in groups" :key="g.key" class="family-group">
+        <h4 class="family-group__title">{{ t(`person.${g.key}`) }}</h4>
+        <div class="group__body" style="--sep-inset: 62px">
+          <div v-for="r in g.items" :key="r.person.id" class="row-item family-row">
+            <button class="family-row__main" @click="emit('select', r.person.id)">
+              <UserAvatar :name="r.person.name" :src="r.person.photoUrl" :size="34" />
+              <span class="row-item__body">
+                <span class="row-item__title">{{ r.person.name }}</span>
+                <span v-if="r.person.description" class="row-item__subtitle">{{ r.person.description }}</span>
+              </span>
+            </button>
+            <button
+              v-if="canEdit && g.removable"
+              class="icon-btn icon-btn--sm unlink"
+              :aria-label="`${t('person.unlink')}: ${r.person.name}`"
+              :title="t('person.unlink')"
+              @click="emit('unlink', r)"
+            >
+              <AppIcon name="minus" :size="14" :stroke="3" />
+            </button>
+            <AppIcon v-else name="chevronRight" :size="16" class="row-item__chevron" />
+          </div>
         </div>
-      </template>
+      </div>
+    </section>
+
+    <section v-if="canEdit" class="group">
+      <div class="group__body">
+        <button class="row-item row-item--danger row-item--center" @click="emit('delete')">
+          <AppIcon name="trash" :size="18" />
+          {{ t('person.deleteFromTree') }}
+        </button>
+      </div>
     </section>
   </aside>
 </template>
@@ -93,27 +132,39 @@ const hasRelatives = computed(() => groups.value.some((g) => g.items.length));
 <style scoped>
 .panel {
   position: relative;
-  padding: 24px 20px;
-  overflow-y: auto;
   height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 22px 16px 24px;
+}
+.panel__grabber {
+  display: none;
 }
 .panel__close {
   position: absolute;
-  top: 10px;
-  right: 10px;
+  top: 14px;
+  right: 14px;
+  z-index: 1;
+}
+.panel__head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+  padding: 6px 8px 0;
 }
 .panel__photo {
-  width: 120px;
-  height: 120px;
-  margin: 0 auto 14px;
+  width: 104px;
+  height: 104px;
+  margin-bottom: 8px;
   border-radius: 50%;
   overflow: hidden;
   display: grid;
   place-items: center;
-  background: var(--c-surface-2);
   font-size: 2.4rem;
-  font-weight: 700;
-  color: var(--c-muted);
+  font-weight: 600;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
 }
 .panel__photo img {
   width: 100%;
@@ -121,89 +172,137 @@ const hasRelatives = computed(() => groups.value.some((g) => g.items.length));
   object-fit: cover;
 }
 .panel__name {
-  text-align: center;
-  margin-bottom: 6px;
+  margin: 0;
+  font-size: 1.5rem;
   word-break: break-word;
 }
-.panel__root {
-  text-align: center;
-  margin-bottom: 8px;
-}
 .panel__desc {
-  white-space: pre-line;
-  font-size: 0.93rem;
-  text-align: center;
-}
-.panel__actions {
-  display: flex;
-  gap: 6px;
-  justify-content: center;
-  flex-wrap: wrap;
-  margin: 12px 0 4px;
-}
-.panel__section {
-  border-top: 1px solid var(--c-border);
-  margin-top: 18px;
-  padding-top: 16px;
-}
-.add-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
-}
-.link-btn {
-  width: 100%;
-  margin-top: 6px;
-}
-.rel-group {
-  margin-bottom: 12px;
-}
-.rel-group ul {
-  list-style: none;
   margin: 4px 0 0;
-  padding: 0;
+  font-size: 0.9375rem;
+  white-space: pre-line;
+  line-height: 1.45;
 }
-.rel-group li {
-  display: flex;
-  align-items: center;
-}
-.rel {
-  flex: 1;
-  display: flex;
-  align-items: center;
+.quick {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
   gap: 8px;
+  margin: 20px 0 26px;
+}
+.quick__btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 4px;
   border: none;
-  background: none;
-  font: inherit;
-  color: inherit;
-  text-align: left;
-  padding: 5px 6px;
-  border-radius: 6px;
-  cursor: pointer;
-}
-.rel:hover {
-  background: var(--c-surface-2);
-}
-.rel__dot {
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  background: var(--c-primary-soft);
+  border-radius: var(--radius);
+  background: var(--c-surface);
   color: var(--c-primary);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 500;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: background-color 0.2s, transform 0.15s var(--ease);
+}
+.quick__btn:hover:not(:disabled) {
+  background: var(--c-primary-soft);
+}
+.quick__btn:active:not(:disabled) {
+  transform: scale(0.96);
+}
+.quick__btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.quick__icon {
   display: grid;
   place-items: center;
-  font-size: 0.7rem;
-  font-weight: 700;
-  flex-shrink: 0;
 }
-@media (max-width: 760px) {
+.group {
+  margin-bottom: 22px;
+}
+.group__header {
+  margin: 0;
+  font-weight: 500;
+}
+.row-item:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.row-item:disabled:hover {
+  background: transparent;
+}
+.family-group + .family-group {
+  margin-top: 14px;
+}
+.family-group__title {
+  margin: 0 0 6px;
+  padding: 0 16px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--c-label-3);
+}
+.family-row {
+  padding: 0 8px 0 0;
+}
+.family-row__main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 0 8px 16px;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.family-row:hover {
+  background: var(--c-fill);
+}
+.unlink {
+  width: 26px;
+  height: 26px;
+  background: var(--c-danger);
+  color: #fff;
+}
+.unlink:hover {
+  background: var(--c-danger);
+  opacity: 0.85;
+}
+.panel__empty {
+  margin: 0;
+  padding: 0 16px;
+  font-size: 0.875rem;
+  color: var(--c-muted);
+}
+@media (max-width: 767px) {
+  .panel {
+    padding-top: 26px;
+  }
+  .panel__grabber {
+    display: block;
+    position: sticky;
+    top: -18px;
+    width: 36px;
+    height: 5px;
+    margin: -14px auto 8px;
+    border-radius: 3px;
+    background: var(--c-fill-2);
+  }
   .panel__photo {
     width: 84px;
     height: 84px;
-    font-size: 1.8rem;
+    font-size: 2rem;
   }
-}
-.small {
-  font-size: 0.88rem;
+  .panel__name {
+    font-size: 1.375rem;
+  }
 }
 </style>

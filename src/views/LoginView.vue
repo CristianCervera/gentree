@@ -44,35 +44,75 @@ async function google(credential) {
 
 <template>
   <AuthLayout :title="t('auth.loginTitle')" :subtitle="t('auth.loginSubtitle')">
-    <form @submit.prevent="submit">
+    <form novalidate @submit.prevent="submit">
       <div v-if="error" class="form-error" role="alert">{{ error }}</div>
-      <div class="field">
-        <label for="username">{{ t('auth.usernameOrEmail') }}</label>
-        <input id="username" v-model="form.username" autocomplete="username" required autofocus />
+      <div class="field-group">
+        <label for="username" class="sr-only">{{ t('auth.usernameOrEmail') }}</label>
+        <input
+          id="username"
+          v-model="form.username"
+          class="field-group__input"
+          :placeholder="t('auth.usernameOrEmail')"
+          autocomplete="username"
+          autocapitalize="none"
+          spellcheck="false"
+          required
+          autofocus
+        />
+        <label for="password" class="sr-only">{{ t('auth.password') }}</label>
+        <input
+          id="password"
+          v-model="form.password"
+          class="field-group__input"
+          type="password"
+          :placeholder="t('auth.password')"
+          autocomplete="current-password"
+          required
+        />
       </div>
-      <div class="field">
-        <label for="password">{{ t('auth.password') }}</label>
-        <input id="password" v-model="form.password" type="password" autocomplete="current-password" required />
-      </div>
-      <button class="btn btn-primary btn-block" :disabled="loading">{{ loading ? t('auth.loggingIn') : t('auth.login') }}</button>
+      <button class="btn btn-primary btn-lg btn-pill btn-block submit" :disabled="loading || !form.username || !form.password">
+        <span v-if="loading" class="spinner spinner--on" aria-hidden="true" />
+        {{ loading ? t('auth.loggingIn') : t('auth.login') }}
+      </button>
     </form>
     <GoogleButton @credential="google" @error="error = $event" />
-    <p class="switch muted">
-      {{ t('auth.noAccount') }} <RouterLink :to="{ name: 'register', query: route.query }">{{ t('auth.signUp') }}</RouterLink>
+    <p class="switch">
+      {{ t('auth.noAccount') }}
+      <RouterLink :to="{ name: 'register', query: route.query }">{{ t('auth.signUp') }}</RouterLink>
     </p>
-    <p class="legal-links muted">
-      <RouterLink to="/privacy">{{ t('auth.privacy') }}</RouterLink> · <RouterLink to="/terms">{{ t('auth.terms') }}</RouterLink>
+    <p class="legal-links">
+      <RouterLink to="/privacy">{{ t('auth.privacy') }}</RouterLink>
+      <span aria-hidden="true">·</span>
+      <RouterLink to="/terms">{{ t('auth.terms') }}</RouterLink>
     </p>
   </AuthLayout>
 </template>
 
 <style scoped>
+.submit {
+  margin-top: 16px;
+}
+.spinner--on {
+  width: 18px;
+  height: 18px;
+  border-color: rgba(255, 255, 255, 0.35);
+  border-top-color: currentColor;
+}
 .switch {
-  margin-top: 24px;
-  text-align: center;
+  margin: 28px 0 8px;
+  color: var(--c-muted);
+}
+.switch a {
+  font-weight: 600;
 }
 .legal-links {
-  text-align: center;
-  font-size: 0.82rem;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  font-size: 0.8125rem;
+  color: var(--c-label-3);
+}
+.legal-links a {
+  color: var(--c-muted);
 }
 </style>

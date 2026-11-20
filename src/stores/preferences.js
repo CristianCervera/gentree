@@ -5,7 +5,7 @@ import { authApi } from '@/api/index.js';
 export const THEMES = ['light', 'dark', 'system'];
 const THEME_KEY = 'gentree.theme';
 const LOCALE_KEY = 'gentree.locale';
-const THEME_COLORS = { light: '#2f6b4f', dark: '#151814' };
+const THEME_COLORS = { light: '#f5f5f7', dark: '#000000' };
 
 const storage = {
   get: (k) => {
@@ -46,7 +46,11 @@ export const usePreferencesStore = defineStore('preferences', {
       const root = document.documentElement;
       root.lang = this.locale;
       root.dataset.theme = this.resolvedTheme;
-      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_COLORS[this.resolvedTheme]);
+      // El tema elegido manda sobre el del sistema: quitamos el media de las etiquetas theme-color
+      document.querySelectorAll('meta[name="theme-color"]').forEach((m) => {
+        m.removeAttribute('media');
+        m.setAttribute('content', THEME_COLORS[this.resolvedTheme]);
+      });
       storage.set(THEME_KEY, this.theme);
       storage.set(LOCALE_KEY, this.locale);
     },

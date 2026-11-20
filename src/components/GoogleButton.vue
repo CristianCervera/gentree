@@ -74,12 +74,12 @@ watch(() => [prefs.locale, prefs.resolvedTheme], render);
 <style scoped>
 .unreachable {
   margin-top: 16px;
-  padding: 8px 12px;
-  border-radius: var(--radius-sm);
+  padding: 10px 14px;
+  border-radius: var(--radius);
   background: var(--c-accent-soft);
   color: var(--c-text);
-  font-size: 0.85rem;
-  text-align: center;
+  font-size: 0.8125rem;
+  line-height: 1.4;
 }
 .divider {
   display: flex;
@@ -87,7 +87,7 @@ watch(() => [prefs.locale, prefs.resolvedTheme], render);
   gap: 12px;
   color: var(--c-muted);
   font-size: 0.85rem;
-  margin: 18px 0;
+  margin: 22px 0;
 }
 .divider::before,
 .divider::after {

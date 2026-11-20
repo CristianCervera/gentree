@@ -4,6 +4,8 @@ import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useAuthStore } from '@/stores/auth.js';
 import PrefsSwitcher from '@/components/PrefsSwitcher.vue';
+import AppIcon from '@/components/AppIcon.vue';
+import AppLogo from '@/components/AppLogo.vue';
 
 /** Política de privacidad y condiciones de uso (páginas públicas). */
 const route = useRoute();
@@ -78,46 +80,64 @@ const otherRoute = computed(() => (kind.value === 'privacy' ? '/terms' : '/priva
 
 <template>
   <div class="page legal">
-    <div class="row legal__top">
-      <RouterLink :to="auth.isAuthenticated ? '/trees' : '/login'" class="btn btn-sm btn-ghost">← {{ c.back }}</RouterLink>
+    <div class="legal__top">
+      <RouterLink :to="auth.isAuthenticated ? '/profile' : '/login'" class="btn btn-plain legal__back">
+        <AppIcon name="chevronLeft" :size="20" :stroke="2.2" />
+        {{ c.back }}
+      </RouterLink>
       <span class="spacer" />
       <PrefsSwitcher v-if="!auth.isAuthenticated" compact />
     </div>
-    <article class="card legal__card">
+    <article class="legal__doc">
+      <AppLogo :size="56" class="legal__logo" />
       <h1>{{ doc.title }}</h1>
-      <section v-for="[title, text] in doc.sections" :key="title">
+      <p class="muted legal__meta">{{ c.updated }}: {{ UPDATED }}</p>
+      <section v-for="[title, text] in doc.sections" :key="title" class="legal__section">
         <h2>{{ title }}</h2>
         <p>{{ text }}</p>
       </section>
-      <section v-if="CONTACT">
+      <section v-if="CONTACT" class="legal__section">
         <h2>{{ c.contact }}</h2>
         <p><a :href="`mailto:${CONTACT}`">{{ CONTACT }}</a></p>
       </section>
-      <p class="muted legal__meta">{{ c.updated }}: {{ UPDATED }}</p>
-      <RouterLink :to="otherRoute">{{ c.other[kind] }}</RouterLink>
+      <RouterLink :to="otherRoute" class="btn btn-tinted btn-pill legal__other">{{ c.other[kind] }}</RouterLink>
     </article>
   </div>
 </template>
 
 <style scoped>
 .legal {
-  max-width: 760px;
+  max-width: 720px;
 }
 .legal__top {
-  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  margin: -12px 0 20px -8px;
 }
-.legal__card {
-  padding: clamp(20px, 4vw, 36px);
+.legal__back {
+  padding: 0 10px 0 4px;
+  font-weight: 500;
 }
-.legal__card h2 {
-  font-size: 1.05rem;
-  margin-top: 22px;
+.legal__doc {
+  padding: 0 4px;
 }
-.legal__card p {
-  color: var(--c-text);
+.legal__logo {
+  margin-bottom: 16px;
 }
 .legal__meta {
-  margin-top: 24px;
-  font-size: 0.85rem;
+  font-size: 0.875rem;
+  margin-bottom: 28px;
+}
+.legal__section h2 {
+  font-size: 1.1875rem;
+  margin: 28px 0 8px;
+}
+.legal__section p {
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  color: var(--c-text);
+}
+.legal__other {
+  margin-top: 28px;
 }
 </style>

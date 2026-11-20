@@ -7,7 +7,7 @@ export default {
     waking: 'Despertando el servidor… La primera carga puede tardar hasta un minuto.', open: 'Abrir', view: 'Ver',
     persons: 'ninguna persona | {n} persona | {n} personas',
   },
-  nav: { trees: 'Mis árboles', messages: 'Mensajes', profile: 'Mi perfil', logout: 'Cerrar sesión', settings: 'Ajustes' },
+  nav: { trees: 'Árboles', messages: 'Mensajes', profile: 'Mi perfil', logout: 'Cerrar sesión', settings: 'Ajustes', main: 'Navegación principal' },
   prefs: {
     title: 'Preferencias', language: 'Idioma', theme: 'Tema',
     light: 'Claro', dark: 'Oscuro', system: 'Sistema',
@@ -26,12 +26,16 @@ export default {
     loginFailed: 'No se pudo iniciar sesión', registerFailed: 'No se pudo crear la cuenta',
     googleFailed: 'No se pudo continuar con Google', googleLoadFailed: 'No se pudo cargar Google',
     sessionExpired: 'Tu sesión ha caducado',
+    passwordHint: 'Mínimo 8 caracteres.',
     privacy: 'Privacidad', terms: 'Condiciones',
     serverUnreachable: 'No se puede conectar con el servidor, así que el acceso con Google no está disponible. Revisa VITE_API_URL (Cloudflare) y CLIENT_URL (Render).',
   },
   profile: {
     title: 'Mi perfil', noEmail: 'Sin email', withPassword: 'Usuario y contraseña', withGoogle: 'Cuenta de Google',
     displayName: 'Nombre visible', updated: 'Perfil actualizado', account: 'Cuenta',
+    displayNameHint: 'Así te verán los demás en los árboles compartidos y en los mensajes.',
+    legal: 'Información legal', privacy: 'Política de privacidad', terms: 'Condiciones de uso',
+    confirmLogout: '¿Cerrar sesión en este dispositivo?',
   },
   trees: {
     title: 'Mis árboles', subtitle: 'Cada árbol es privado hasta que decidas compartirlo.', new: 'Nuevo árbol',
@@ -40,6 +44,9 @@ export default {
     loadFailed: 'No se pudieron cargar los árboles', deleteTree: 'Eliminar árbol',
     confirmDelete: '¿Eliminar el árbol «{name}» y todas sus personas? Esta acción no se puede deshacer.',
     confirmLeave: '¿Dejar de tener acceso al árbol «{name}»?', deleted: 'Árbol eliminado',
+    confirmDeleteTitle: '¿Eliminar «{name}»?', confirmDeleteText: 'Se borrarán todas sus personas y fotos. Esta acción no se puede deshacer.',
+    confirmLeaveTitle: '¿Abandonar «{name}»?', confirmLeaveText: 'Dejarás de ver este árbol hasta que su propietario vuelva a compartirlo contigo.',
+    updated: 'Actualizado el {date}',
     write: 'Escribir', leave: 'Abandonar',
     roles: { owner: 'Propietario', editor: 'Puede editar', viewer: 'Solo lectura' },
     create: {
@@ -59,6 +66,8 @@ export default {
     confirmDeletePerson: '¿Eliminar a {name} del árbol? También se borrarán sus relaciones.',
     accessLost: 'Ya no tienes acceso a este árbol',
     rootPerson: 'Persona raíz', couple: 'Pareja',
+    zoom: 'Zoom', zoomIn: 'Acercar', zoomOut: 'Alejar',
+    confirmDeletePersonTitle: '¿Eliminar a {name}?', confirmDeletePersonText: 'También se borrarán sus relaciones con el resto del árbol.',
   },
   person: {
     noDescription: 'Sin descripción.', makeRoot: 'Hacer raíz', addRelative: 'Añadir familiar',
@@ -67,6 +76,7 @@ export default {
     family: 'Familia', noRelatives: 'Todavía no tiene familiares en el árbol.',
     parents: 'Progenitores', partners: 'Parejas', children: 'Hijos', siblings: 'Hermanos',
     unlink: 'Quitar relación (no borra a la persona)',
+    deleteFromTree: 'Eliminar del árbol',
     form: {
       editTitle: 'Editar a {name}', addTitle: 'Añadir persona',
       parent: 'Añadir progenitor de {name}', child: 'Añadir hijo/a de {name}', partner: 'Añadir pareja de {name}', sibling: 'Añadir hermano/a de {name}',
@@ -85,7 +95,7 @@ export default {
   share: {
     title: 'Compartir «{name}»', intro: 'Solo tú y las personas de esta lista podéis ver el árbol.',
     addPlaceholder: 'Añadir usuario por nombre o {at}usuario…', permission: 'Permiso',
-    done: 'Árbol compartido con {name}', revoke: 'Quitar acceso',
+    done: 'Árbol compartido con {name}', revoke: 'Quitar acceso', people: 'Personas con acceso',
   },
   treeSettings: { title: 'Ajustes del árbol', name: 'Nombre', description: 'Descripción' },
   users: { searchPlaceholder: 'Busca por nombre o usuario…', notFound: 'No se han encontrado usuarios' },
@@ -97,6 +107,7 @@ export default {
     read: 'Leído', sent: 'Enviado', placeholder: 'Escribe un mensaje…', send: 'Enviar',
     today: 'Hoy', yesterday: 'Ayer', openFailed: 'No se pudo abrir la conversación', sendFailed: 'No se pudo enviar el mensaje',
     sharedWithYou: '{name} ha compartido contigo el árbol «{tree}»',
+    unread: '{n} sin leer | {n} sin leer | {n} sin leer',
   },
   notFound: { title: 'Página no encontrada', text: 'Esta rama del árbol no existe.', home: 'Volver al inicio' },
 };
