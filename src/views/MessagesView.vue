@@ -9,6 +9,7 @@ import { errorMessage } from '@/api/http.js';
 import { emitSocket } from '@/services/socket.js';
 import UserAvatar from '@/components/UserAvatar.vue';
 import UserSearch from '@/components/UserSearch.vue';
+import AppIcon from '@/components/AppIcon.vue';
 
 const { t, locale } = useI18n();
 const route = useRoute();
@@ -160,84 +161,105 @@ onBeforeUnmount(() => {
         <h1>{{ t('messages.title') }}</h1>
         <UserSearch :placeholder="t('messages.writeTo', { at: '@' })" @select="startWith" />
       </div>
-      <p v-if="loadingConvs" class="muted convs__empty">{{ t('common.loading') }}</p>
-      <p v-else-if="!store.conversations.length" class="muted convs__empty">{{ t('messages.empty') }}</p>
+      <div v-if="loadingConvs" class="convs__loading"><span class="spinner" /></div>
+      <div v-else-if="!store.conversations.length" class="convs__empty">
+        <span class="convs__empty-icon"><AppIcon name="chat" :size="30" :stroke="1.6" /></span>
+        <p>{{ t('messages.empty') }}</p>
+      </div>
       <ul v-else class="convs__list">
         <li v-for="c in store.conversations" :key="c.user.id">
-          <RouterLink :to="`/messages/${c.user.id}`" class="conv" :class="{ 'conv--active': c.user.id === activeId }">
-            <UserAvatar :name="c.user.displayName" :src="c.user.avatarUrl" :size="42" />
-            <div class="conv__body">
-              <div class="row">
+          <RouterLink
+            :to="`/messages/${c.user.id}`"
+            class="conv"
+            :class="{ 'conv--active': c.user.id === activeId, 'conv--unread': c.unread }"
+          >
+            <span class="conv__dot" aria-hidden="true" />
+            <UserAvatar :name="c.user.displayName" :src="c.user.avatarUrl" :size="46" />
+            <span class="conv__body">
+              <span class="conv__top">
                 <strong class="conv__name">{{ c.user.displayName }}</strong>
-                <span class="spacer" />
-                <span class="conv__time muted">{{ shortDate(c.lastMessage.createdAt) }}</span>
-              </div>
-              <div class="row">
-                <span class="conv__preview" :class="{ 'conv__preview--unread': c.unread }">
-                  <template v-if="c.lastMessage.senderId === me">{{ t('messages.you') }}</template>{{ c.lastMessage.body }}
-                </span>
-                <span v-if="c.unread" class="conv__badge">{{ c.unread }}</span>
-              </div>
-            </div>
+                <span class="conv__time">{{ shortDate(c.lastMessage.createdAt) }}</span>
+                <AppIcon name="chevronRight" :size="14" :stroke="2.4" class="conv__chev" />
+              </span>
+              <span class="conv__preview">
+                <template v-if="c.lastMessage.senderId === me">{{ t('messages.you') }}</template>{{ c.lastMessage.body }}
+              </span>
+            </span>
+            <span v-if="c.unread" class="sr-only">{{ t('messages.unread', c.unread) }}</span>
           </RouterLink>
         </li>
       </ul>
     </aside>
 
     <section class="chat">
-      <div v-if="!activeId" class="chat__placeholder muted">
-        <div class="chat__icon">💬</div>
+      <div v-if="!activeId" class="chat__placeholder">
+        <span class="chat__placeholder-icon"><AppIcon name="chat" :size="36" :stroke="1.5" /></span>
         <p>{{ t('messages.choose') }}</p>
       </div>
 
       <template v-else>
-        <header class="chat__head">
-          <RouterLink to="/messages" class="icon-btn chat__back" :aria-label="t('common.back')">←</RouterLink>
-          <template v-if="store.activeUser">
-            <UserAvatar :name="store.activeUser.displayName" :src="store.activeUser.avatarUrl" :size="38" />
-            <div class="chat__who">
-              <strong>{{ store.activeUser.displayName }}</strong>
-              <span class="muted">{{ store.typingFrom === activeId ? t('messages.typing') : '@' + store.activeUser.username }}</span>
-            </div>
-          </template>
+        <header class="chat__head material">
+          <RouterLink to="/messages" class="chat__back" :aria-label="t('common.back')">
+            <AppIcon name="chevronLeft" :size="26" :stroke="2.2" />
+            <span v-if="store.unreadCount" class="count-badge chat__back-badge">{{ store.unreadCount }}</span>
+          </RouterLink>
+          <div v-if="store.activeUser" class="chat__who">
+            <UserAvatar :name="store.activeUser.displayName" :src="store.activeUser.avatarUrl" :size="40" />
+            <span class="chat__name">{{ store.activeUser.displayName }}</span>
+            <span class="chat__status" :class="{ 'chat__status--typing': store.typingFrom === activeId }">
+              {{ store.typingFrom === activeId ? t('messages.typing') : '@' + store.activeUser.username }}
+            </span>
+          </div>
         </header>
 
         <div ref="listEl" class="chat__list">
           <div v-if="store.hasMore" class="chat__more">
-            <button class="btn btn-sm" @click="loadOlder">{{ t('messages.loadOlder') }}</button>
+            <button class="btn btn-sm btn-plain" @click="loadOlder">{{ t('messages.loadOlder') }}</button>
           </div>
-          <p v-if="store.loading" class="muted chat__center">{{ t('common.loading') }}</p>
-          <p v-else-if="!store.messages.length" class="muted chat__center">{{ t('messages.sayHi') }}</p>
+          <div v-if="store.loading" class="chat__center"><span class="spinner" /></div>
+          <p v-else-if="!store.messages.length" class="chat__center muted">{{ t('messages.sayHi') }}</p>
           <template v-for="g in grouped" :key="g.day">
-            <div class="chat__day"><span>{{ g.label }}</span></div>
+            <div class="chat__day">{{ g.label }}</div>
             <div
-              v-for="m in g.items"
+              v-for="(m, i) in g.items"
               :key="m.id"
               class="bubble"
-              :class="m.senderId === me ? 'bubble--mine' : 'bubble--theirs'"
+              :class="[
+                m.senderId === me ? 'bubble--mine' : 'bubble--theirs',
+                { 'bubble--tail': !g.items[i + 1] || g.items[i + 1].senderId !== m.senderId },
+              ]"
+              :title="time(m.createdAt)"
             >
               <p class="bubble__text">{{ m.body }}</p>
-              <span class="bubble__meta">
-                {{ time(m.createdAt) }}
-                <template v-if="m.id === lastMineId">· {{ m.readAt ? t('messages.read') : t('messages.sent') }}</template>
-              </span>
+              <span class="bubble__time">{{ time(m.createdAt) }}</span>
             </div>
           </template>
-          <div v-if="store.typingFrom === activeId" class="bubble bubble--theirs bubble--typing"><span>•</span><span>•</span><span>•</span></div>
+          <p v-if="lastMineId && store.messages.at(-1)?.id === lastMineId" class="chat__receipt">
+            {{ store.messages.at(-1).readAt ? t('messages.read') : t('messages.sent') }}
+          </p>
+          <div v-if="store.typingFrom === activeId" class="bubble bubble--theirs bubble--tail bubble--typing" aria-hidden="true">
+            <span /><span /><span />
+          </div>
         </div>
 
-        <form class="chat__form" @submit.prevent="send">
-          <textarea
-            ref="inputEl"
-            v-model="draft"
-            class="input chat__input"
-            rows="1"
-            maxlength="4000"
-            :placeholder="t('messages.placeholder')"
-            @keydown="onKeydown"
-            @input="onInput"
-          />
-          <button class="btn btn-primary" :disabled="!draft.trim() || sending">{{ t('messages.send') }}</button>
+        <form class="composer material" @submit.prevent="send">
+          <div class="composer__field">
+            <textarea
+              ref="inputEl"
+              v-model="draft"
+              class="composer__input"
+              rows="1"
+              maxlength="4000"
+              :placeholder="t('messages.placeholder')"
+              :aria-label="t('messages.placeholder')"
+              enterkeyhint="send"
+              @keydown="onKeydown"
+              @input="onInput"
+            />
+            <button class="composer__send" :disabled="!draft.trim() || sending" :aria-label="t('messages.send')" :title="t('messages.send')">
+              <AppIcon name="send" :size="18" :stroke="2.6" />
+            </button>
+          </div>
         </form>
       </template>
     </section>
@@ -248,204 +270,357 @@ onBeforeUnmount(() => {
 .messages {
   height: 100%;
   display: grid;
-  grid-template-columns: 340px 1fr;
+  grid-template-columns: 340px minmax(0, 1fr);
 }
+
+/* Lista de conversaciones */
 .convs {
-  background: var(--c-surface);
-  border-right: 1px solid var(--c-border);
   display: flex;
   flex-direction: column;
   min-height: 0;
+  border-right: 1px solid var(--c-border);
+  background: var(--c-surface);
+}
+:root[data-theme='dark'] .convs {
+  background: var(--c-bg);
 }
 .convs__head {
-  padding: 18px 16px 12px;
-  border-bottom: 1px solid var(--c-border);
+  padding: calc(28px + var(--safe-top)) 16px 12px;
 }
 .convs__head h1 {
-  font-size: 1.3rem;
+  margin-bottom: 12px;
+}
+.convs__loading {
+  display: grid;
+  place-items: center;
+  padding: 32px;
 }
 .convs__empty {
-  padding: 20px 16px;
-  font-size: 0.9rem;
+  padding: 40px 28px;
+  text-align: center;
+  color: var(--c-muted);
+  font-size: 0.9375rem;
+}
+.convs__empty-icon,
+.chat__placeholder-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  margin-bottom: 12px;
+  border-radius: 50%;
+  background: var(--c-fill);
+  color: var(--c-muted);
 }
 .convs__list {
-  list-style: none;
   margin: 0;
-  padding: 6px;
+  padding: 0 0 calc(12px + var(--tabbar-h));
+  list-style: none;
   overflow-y: auto;
 }
 .conv {
+  position: relative;
   display: flex;
-  gap: 12px;
-  padding: 10px;
-  border-radius: var(--radius-sm);
-  text-decoration: none;
-  color: inherit;
   align-items: center;
+  gap: 10px;
+  padding: 10px 16px 10px 6px;
+  color: inherit;
+  text-decoration: none;
 }
 .conv:hover {
-  background: var(--c-surface-2);
+  background: var(--c-fill);
+  text-decoration: none;
 }
-.conv--active {
-  background: var(--c-primary-soft);
+.conv--active,
+.conv--active:hover {
+  background: color-mix(in srgb, var(--c-primary) 16%, transparent);
+}
+.conv__dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.conv--unread .conv__dot {
+  background: var(--c-primary);
 }
 .conv__body {
   flex: 1;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 2px 0 12px;
+  border-bottom: 1px solid var(--c-border);
+}
+li:last-child .conv__body,
+.conv--active .conv__body {
+  border-bottom-color: transparent;
+}
+.conv__top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 .conv__name {
-  font-size: 0.95rem;
-  white-space: nowrap;
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .conv__time {
-  font-size: 0.75rem;
+  font-size: 0.875rem;
+  color: var(--c-muted);
   flex-shrink: 0;
 }
+.conv__chev {
+  color: var(--c-label-3);
+}
 .conv__preview {
-  flex: 1;
-  font-size: 0.85rem;
+  font-size: 0.9375rem;
+  line-height: 1.3;
   color: var(--c-muted);
-  white-space: nowrap;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
-  text-overflow: ellipsis;
 }
-.conv__preview--unread {
-  color: var(--c-text);
-  font-weight: 600;
-}
-.conv__badge {
-  background: var(--c-accent);
-  color: var(--c-on-primary);
-  font-size: 0.7rem;
-  font-weight: 700;
-  border-radius: 999px;
-  padding: 1px 7px;
-}
+
+/* Conversación */
 .chat {
+  position: relative;
   display: flex;
   flex-direction: column;
   min-height: 0;
   min-width: 0;
+  background: var(--c-surface);
+}
+:root[data-theme='dark'] .chat {
+  background: var(--c-bg);
 }
 .chat__placeholder {
   margin: auto;
-  text-align: center;
   max-width: 300px;
-}
-.chat__icon {
-  font-size: 2.6rem;
+  padding: 24px;
+  text-align: center;
+  color: var(--c-muted);
 }
 .chat__head {
+  position: relative;
+  z-index: 2;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 10px 16px;
-  background: var(--c-surface);
+  justify-content: center;
+  min-height: 64px;
+  padding: calc(8px + var(--safe-top)) 56px 8px;
   border-bottom: 1px solid var(--c-border);
-  min-height: 60px;
 }
 .chat__back {
+  position: absolute;
+  left: 4px;
+  bottom: 12px;
   display: none;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 6px;
+  color: var(--c-primary);
+  text-decoration: none;
+}
+.chat__back-badge {
+  margin-left: -2px;
+  background: var(--c-fill-2);
+  color: var(--c-primary);
 }
 .chat__who {
   display: flex;
   flex-direction: column;
-  line-height: 1.2;
-  font-size: 0.92rem;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+.chat__name {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  max-width: 60vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chat__status {
+  font-size: 0.6875rem;
+  color: var(--c-muted);
+}
+.chat__status--typing {
+  color: var(--c-primary);
 }
 .chat__list {
   flex: 1;
   overflow-y: auto;
-  padding: 16px clamp(12px, 4vw, 40px);
+  overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
+  padding: 12px clamp(12px, 4vw, 48px) 16px;
 }
 .chat__more,
 .chat__center {
+  display: grid;
+  place-items: center;
+  padding: 8px;
   text-align: center;
 }
 .chat__day {
-  text-align: center;
+  align-self: center;
   margin: 14px 0 8px;
-}
-.chat__day span {
-  font-size: 0.75rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
   color: var(--c-muted);
-  background: var(--c-surface-2);
-  padding: 3px 10px;
-  border-radius: 999px;
+  text-transform: capitalize;
 }
 .bubble {
-  max-width: min(70%, 560px);
-  padding: 8px 12px 6px;
-  border-radius: 16px;
-  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.04);
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  max-width: min(72%, 560px);
+  padding: 7px 12px;
+  border-radius: 18px;
+  font-size: 1rem;
+  line-height: 1.35;
+}
+.bubble--tail {
+  margin-bottom: 6px;
 }
 .bubble--mine {
   align-self: flex-end;
   background: var(--c-primary);
   color: var(--c-on-primary);
-  border-bottom-right-radius: 4px;
+}
+.bubble--mine.bubble--tail {
+  border-bottom-right-radius: 5px;
 }
 .bubble--theirs {
   align-self: flex-start;
-  background: var(--c-surface);
-  border: 1px solid var(--c-border);
-  border-bottom-left-radius: 4px;
+  background: #e9e9eb;
+  color: var(--c-text);
+}
+:root[data-theme='dark'] .bubble--theirs {
+  background: #262628;
+}
+.bubble--theirs.bubble--tail {
+  border-bottom-left-radius: 5px;
 }
 .bubble__text {
   margin: 0;
   white-space: pre-wrap;
   word-break: break-word;
 }
-.bubble__meta {
-  display: block;
-  text-align: right;
-  font-size: 0.7rem;
-  opacity: 0.7;
-  margin-top: 2px;
+.bubble__time {
+  font-size: 0.6875rem;
+  opacity: 0.6;
+  flex-shrink: 0;
+  transform: translateY(2px);
+}
+.chat__receipt {
+  align-self: flex-end;
+  margin: -2px 4px 4px;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  color: var(--c-muted);
 }
 .bubble--typing {
-  display: flex;
-  gap: 3px;
-  padding: 10px 14px;
+  gap: 4px;
+  padding: 12px 14px;
 }
 .bubble--typing span {
-  animation: blink 1.2s infinite;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--c-label-3);
+  animation: typing 1.2s infinite;
 }
 .bubble--typing span:nth-child(2) {
-  animation-delay: 0.2s;
+  animation-delay: 0.15s;
 }
 .bubble--typing span:nth-child(3) {
-  animation-delay: 0.4s;
+  animation-delay: 0.3s;
 }
-@keyframes blink {
+@keyframes typing {
   0%,
-  80%,
+  60%,
   100% {
-    opacity: 0.2;
+    opacity: 0.35;
+    transform: translateY(0);
   }
-  40% {
+  30% {
     opacity: 1;
+    transform: translateY(-3px);
   }
 }
-.chat__form {
-  display: flex;
-  gap: 8px;
-  padding: 12px 16px calc(12px + var(--safe-bottom));
-  background: var(--c-surface);
+
+/* Barra de escritura */
+.composer {
+  padding: 8px 12px calc(8px + var(--safe-bottom));
   border-top: 1px solid var(--c-border);
-  align-items: flex-end;
 }
-.chat__input {
-  resize: none;
+.composer__field {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  padding: 4px 4px 4px 14px;
+  border-radius: 22px;
+  border: 1px solid var(--c-border-strong);
+  background: var(--c-surface);
+}
+:root[data-theme='dark'] .composer__field {
+  background: #1c1c1e;
+}
+.composer__input {
+  flex: 1;
+  min-height: 32px;
   max-height: 140px;
+  padding: 6px 0;
+  border: none;
+  background: transparent;
+  color: var(--c-text);
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1.35;
+  resize: none;
   field-sizing: content;
 }
-@media (max-width: 760px) {
+.composer__input:focus {
+  outline: none;
+}
+.composer__field:focus-within {
+  border-color: var(--c-primary);
+}
+.composer__send {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--c-primary);
+  color: var(--c-on-primary);
+  cursor: pointer;
+  transition: transform 0.15s var(--ease), opacity 0.2s;
+}
+.composer__send:disabled {
+  background: var(--c-fill-2);
+  color: var(--c-surface);
+  cursor: default;
+}
+.composer__send:active:not(:disabled) {
+  transform: scale(0.9);
+}
+
+@media (max-width: 767px) {
   .messages {
     grid-template-columns: 1fr;
   }
@@ -453,11 +628,27 @@ onBeforeUnmount(() => {
   .messages:not(.messages--chat) .chat {
     display: none;
   }
+  .convs {
+    border-right: none;
+    background: var(--c-bg);
+  }
+  .convs__head {
+    padding-top: calc(16px + var(--safe-top));
+  }
+  .conv--active,
+  .conv--active:hover {
+    background: transparent;
+    color: inherit;
+  }
   .chat__back {
-    display: inline-grid;
+    display: inline-flex;
   }
   .bubble {
-    max-width: 85%;
+    max-width: 82%;
+    font-size: 1.0625rem;
+  }
+  .composer__input {
+    font-size: 17px;
   }
 }
 </style>

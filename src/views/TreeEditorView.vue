@@ -4,7 +4,6 @@ import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { usePreferencesStore } from '@/stores/preferences.js';
 import { VueFlow } from '@vue-flow/core';
-import { Controls } from '@vue-flow/controls';
 import { MiniMap } from '@vue-flow/minimap';
 import { treesApi } from '@/api/index.js';
 import { errorMessage } from '@/api/http.js';
@@ -18,7 +17,8 @@ import PersonFormDialog from '@/components/tree/PersonFormDialog.vue';
 import LinkDialog from '@/components/tree/LinkDialog.vue';
 import ShareDialog from '@/components/tree/ShareDialog.vue';
 import TreeSettingsDialog from '@/components/tree/TreeSettingsDialog.vue';
-import UserAvatar from '@/components/UserAvatar.vue';
+import AppIcon from '@/components/AppIcon.vue';
+import { confirmDialog } from '@/services/confirm.js';
 
 const { t } = useI18n();
 const prefs = usePreferencesStore();
@@ -46,8 +46,8 @@ const selected = computed(() => persons.value.find((p) => p.id === selectedId.va
 
 const minimapColors = computed(() =>
   prefs.resolvedTheme === 'dark'
-    ? { node: '#3a4137', mask: 'rgba(20, 23, 19, 0.7)' }
-    : { node: '#d6d1c3', mask: 'rgba(246, 244, 239, 0.7)' },
+    ? { node: '#3a3a3c', mask: 'rgba(0, 0, 0, 0.55)' }
+    : { node: '#d1d1d6', mask: 'rgba(245, 245, 247, 0.65)' },
 );
 
 const layout = computed(() => layoutFamily(persons.value, relationships.value, { rootId: tree.value?.rootPersonId }));
@@ -73,34 +73,62 @@ async function load({ silent = false } = {}) {
   }
 }
 
+const isNarrow = () => window.matchMedia('(max-width: 767px)').matches;
+const INSPECTOR_W = 380;
+
+/**
+ * Centra a una persona en la parte visible del lienzo: en móvil la ficha tapa la mitad inferior
+ * y en escritorio el inspector ocupa la derecha, así que desplazamos el centro para compensarlo.
+ */
 function centerOn(personId, zoom) {
   const node = layout.value.nodes.find((n) => n.id === personId);
   if (!node || !flow.value) return;
-  flow.value.setCenter(node.position.x + PERSON_W / 2, node.position.y + PERSON_H / 2, {
-    zoom: zoom ?? Math.max(flow.value.getViewport().zoom, 0.8),
-    duration: 400,
-  });
+  const z = zoom ?? Math.max(flow.value.getViewport().zoom, 0.8);
+  let dx = 0;
+  let dy = 0;
+  if (isNarrow()) dy = (window.innerHeight * 0.56) / 2 / z;
+  else dx = INSPECTOR_W / 2 / z;
+  flow.value.setCenter(node.position.x + PERSON_W / 2 + dx, node.position.y + PERSON_H / 2 + dy, { zoom: z, duration: 450 });
 }
+
+const zoomIn = () => flow.value?.zoomIn({ duration: 200 });
+const zoomOut = () => flow.value?.zoomOut({ duration: 200 });
 
 function onInit(instance) {
   flow.value = instance;
   fitAll(0);
 }
 
+const NAVBAR_H = 56;
+
+/** Encaja todo el árbol y lo baja lo que mide la barra translúcida, para que no quede debajo. */
 function fitAll(duration = 300) {
-  nextTick(() => flow.value?.fitView({ padding: 0.2, maxZoom: 1, duration }));
+  nextTick(async () => {
+    if (!flow.value) return;
+    await flow.value.fitView({ padding: 0.18, maxZoom: 1, duration });
+    const { x, y, zoom } = flow.value.getViewport();
+    flow.value.setViewport({ x, y: y + NAVBAR_H / 2, zoom }, { duration: duration ? 150 : 0 });
+  });
+}
+
+// La pista de ayuda desaparece sola a los pocos segundos o al seleccionar a alguien
+const showHint = ref(true);
+let hintTimer = null;
+function armHint() {
+  showHint.value = true;
+  clearTimeout(hintTimer);
+  hintTimer = setTimeout(() => (showHint.value = false), 5000);
 }
 
 function select(id, { center = false } = {}) {
   selectedId.value = id;
+  showHint.value = false;
   if (center) centerOn(id);
 }
 
-const isNarrow = () => window.matchMedia('(max-width: 760px)').matches;
-
 function onNodeClick({ node }) {
-  // En móvil la ficha ocupa la mitad inferior: centramos la persona para que siga visible
-  if (node.type === 'person') select(node.id, { center: isNarrow() });
+  // Centramos la persona para que no quede debajo de la ficha
+  if (node.type === 'person') select(node.id, { center: true });
 }
 
 /* ---------- Acciones ---------- */
@@ -148,7 +176,13 @@ async function makeRoot() {
 
 async function deletePerson() {
   const p = selected.value;
-  if (!confirm(t('editor.confirmDeletePerson', { name: p.name }))) return;
+  const ok = await confirmDialog({
+    title: t('editor.confirmDeletePersonTitle', { name: p.name }),
+    message: t('editor.confirmDeletePersonText'),
+    confirmLabel: t('common.delete'),
+    destructive: true,
+  });
+  if (!ok) return;
   try {
     await treesApi.removePerson(treeId.value, p.id);
     selectedId.value = null;
@@ -182,7 +216,10 @@ const offs = [
     }
   }),
 ];
-onBeforeUnmount(() => offs.forEach((off) => off()));
+onBeforeUnmount(() => {
+  offs.forEach((off) => off());
+  clearTimeout(hintTimer);
+});
 
 watch(
   treeId,
@@ -190,6 +227,7 @@ watch(
     selectedId.value = null;
     await load();
     fitAll(0);
+    armHint();
   },
   { immediate: true },
 );
@@ -197,73 +235,98 @@ watch(
 
 <template>
   <div class="editor">
-    <div v-if="loading" class="editor__state muted">{{ t('editor.loading') }}</div>
+    <div v-if="loading" class="editor__state" aria-busy="true">
+      <span class="spinner" />
+      <span class="muted">{{ t('editor.loading') }}</span>
+    </div>
     <div v-else-if="loadError" class="editor__state">
+      <AppIcon name="tree" :size="44" :stroke="1.5" class="muted" />
       <h2>{{ loadError }}</h2>
-      <RouterLink to="/trees" class="btn">{{ t('editor.backToTrees') }}</RouterLink>
+      <RouterLink to="/trees" class="btn btn-tinted btn-pill">{{ t('editor.backToTrees') }}</RouterLink>
     </div>
 
     <template v-else>
-      <header class="toolbar">
-        <RouterLink to="/trees" class="icon-btn" :title="t('common.back')" :aria-label="t('common.back')">←</RouterLink>
-        <div class="toolbar__title">
-          <h1>{{ tree.name }}</h1>
-          <div class="row toolbar__meta">
-            <span class="badge" :class="{ 'badge-primary': tree.role !== 'viewer' }">{{ t(`trees.roles.${tree.role}`) }}</span>
-            <template v-if="tree.role !== 'owner'">
-              <UserAvatar :name="tree.owner.displayName" :src="tree.owner.avatarUrl" :size="18" />
-              <span class="muted owner">{{ t('editor.ownedBy', { name: tree.owner.displayName }) }}</span>
-            </template>
-            <span class="muted hide-sm">· {{ t('common.persons', persons.length) }}</span>
-          </div>
+      <div class="canvas">
+        <VueFlow
+          :nodes="nodes"
+          :edges="layout.edges"
+          :nodes-draggable="false"
+          :nodes-connectable="false"
+          :elements-selectable="false"
+          :min-zoom="0.1"
+          :max-zoom="2"
+          @init="onInit"
+          @node-click="onNodeClick"
+          @pane-click="selectedId = null"
+        >
+          <template #node-person="props"><PersonNode :data="props.data" /></template>
+          <template #node-union="props"><UnionNode :data="props.data" /></template>
+          <MiniMap
+            pannable
+            zoomable
+            position="bottom-left"
+            class="minimap"
+            :node-color="minimapColors.node"
+            :mask-color="minimapColors.mask"
+            :node-border-radius="24"
+          />
+        </VueFlow>
+
+        <div class="zoom material" role="group" :aria-label="t('editor.zoom')">
+          <button class="zoom__btn" :aria-label="t('editor.zoomIn')" :title="t('editor.zoomIn')" @click="zoomIn">
+            <AppIcon name="plus" :size="18" :stroke="2.2" />
+          </button>
+          <button class="zoom__btn" :aria-label="t('editor.zoomOut')" :title="t('editor.zoomOut')" @click="zoomOut">
+            <AppIcon name="minus" :size="18" :stroke="2.2" />
+          </button>
+          <button class="zoom__btn" data-action="fit" :aria-label="t('editor.fitViewTitle')" :title="t('editor.fitViewTitle')" @click="fitAll()">
+            <AppIcon name="fit" :size="18" :stroke="2" />
+          </button>
         </div>
-        <span class="spacer" />
-        <button class="btn btn-sm" data-action="fit" :title="t('editor.fitViewTitle')" :aria-label="t('editor.fitViewTitle')" @click="fitAll()">
-          ⤢ <span class="hide-sm">{{ t('editor.fitView') }}</span>
-        </button>
-        <button v-if="canEdit" class="btn btn-sm" data-action="add" :title="t('person.form.addTitle')" :aria-label="t('person.form.addTitle')" @click="personDialog = {}">
-          ＋ <span class="hide-sm">{{ t('editor.person') }}</span>
-        </button>
-        <button v-if="canEdit" class="btn btn-sm" :title="t('treeSettings.title')" :aria-label="t('treeSettings.title')" @click="settingsOpen = true">⚙</button>
-        <button v-if="tree.role === 'owner'" class="btn btn-sm btn-primary" @click="shareOpen = true">{{ t('editor.share') }}</button>
+
+        <div v-if="!persons.length" class="canvas__empty card">
+          <AppIcon name="people" :size="36" :stroke="1.6" class="muted" />
+          <p>{{ t('editor.empty') }}</p>
+          <button v-if="canEdit" class="btn btn-primary btn-pill" @click="personDialog = {}">{{ t('editor.addFirst') }}</button>
+        </div>
+        <Transition name="fade">
+          <p v-if="persons.length && !selected && showHint" class="canvas__hint material">
+            <span class="hint-long">{{ canEdit ? t('editor.hintEdit') : t('editor.hint') }}</span>
+            <span class="hint-short">{{ t('editor.hint') }}</span>
+          </p>
+        </Transition>
+      </div>
+
+      <header class="navbar material">
+        <RouterLink to="/trees" class="navbar__back" :aria-label="t('common.back')">
+          <AppIcon name="chevronLeft" :size="24" :stroke="2.2" />
+          <span class="navbar__back-label">{{ t('nav.trees') }}</span>
+        </RouterLink>
+        <div class="navbar__title">
+          <h1>{{ tree.name }}</h1>
+          <p>
+            <template v-if="tree.role !== 'owner'">{{ t('editor.ownedBy', { name: tree.owner.displayName }) }} · </template>
+            {{ t(`trees.roles.${tree.role}`) }} · {{ t('common.persons', persons.length) }}
+          </p>
+        </div>
+        <div class="navbar__actions">
+          <button v-if="canEdit" class="icon-btn" data-action="add" :title="t('person.form.addTitle')" :aria-label="t('person.form.addTitle')" @click="personDialog = {}">
+            <AppIcon name="plus" :size="22" :stroke="2.1" />
+          </button>
+          <button v-if="canEdit" class="icon-btn" :title="t('treeSettings.title')" :aria-label="t('treeSettings.title')" @click="settingsOpen = true">
+            <AppIcon name="gear" :size="21" />
+          </button>
+          <button v-if="tree.role === 'owner'" class="icon-btn" :title="t('editor.share')" :aria-label="t('editor.share')" @click="shareOpen = true">
+            <AppIcon name="share" :size="21" />
+          </button>
+        </div>
       </header>
 
-      <div class="workspace" :class="{ 'workspace--panel': selected }">
-        <div class="canvas">
-          <VueFlow
-            :nodes="nodes"
-            :edges="layout.edges"
-            :nodes-draggable="false"
-            :nodes-connectable="false"
-            :elements-selectable="false"
-            :min-zoom="0.1"
-            :max-zoom="2"
-            @init="onInit"
-            @node-click="onNodeClick"
-            @pane-click="selectedId = null"
-          >
-            <template #node-person="props"><PersonNode :data="props.data" /></template>
-            <template #node-union="props"><UnionNode :data="props.data" /></template>
-            <Controls :show-interactive="false" position="bottom-left" />
-            <MiniMap
-              pannable
-              zoomable
-              position="bottom-right"
-              class="hide-sm"
-              :node-color="minimapColors.node"
-              :mask-color="minimapColors.mask"
-            />
-          </VueFlow>
-          <div v-if="!persons.length" class="canvas__empty card">
-            <p>{{ t('editor.empty') }}</p>
-            <button v-if="canEdit" class="btn btn-primary" @click="personDialog = {}">{{ t('editor.addFirst') }}</button>
-          </div>
-          <p v-else-if="!selected" class="canvas__hint">{{ canEdit ? t('editor.hintEdit') : t('editor.hint') }}</p>
-        </div>
-
+      <Transition name="inspector">
         <PersonPanel
           v-if="selected"
-          class="side"
+          :key="selected.id"
+          class="inspector"
           :person="selected"
           :persons="persons"
           :relationships="relationships"
@@ -278,7 +341,7 @@ watch(
           @make-root="makeRoot"
           @delete="deletePerson"
         />
-      </div>
+      </Transition>
 
       <PersonFormDialog
         v-if="personDialog"
@@ -312,113 +375,243 @@ watch(
 
 <style scoped>
 .editor {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  background: var(--c-bg);
+}
+.editor__state {
   height: 100%;
   display: flex;
   flex-direction: column;
-}
-.editor__state {
-  margin: auto;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 24px;
   text-align: center;
 }
-.toolbar {
-  display: flex;
+.canvas {
+  position: absolute;
+  inset: 0;
+  background-color: var(--c-bg);
+  background-image: radial-gradient(var(--c-dots) 1.2px, transparent 1.2px);
+  background-size: 24px 24px;
+}
+
+/* Barra de navegación flotante */
+.navbar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 10;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
   gap: 8px;
-  padding: 10px 16px;
-  background: var(--c-surface);
+  min-height: 56px;
+  padding: calc(6px + var(--safe-top)) 10px 6px;
   border-bottom: 1px solid var(--c-border);
 }
-.toolbar__title {
-  min-width: 0;
+.navbar__back {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 44px;
+  padding: 0 8px 0 2px;
+  border-radius: var(--radius-sm);
+  color: var(--c-primary);
+  font-size: 1.0625rem;
+  text-decoration: none;
 }
-.toolbar__title h1 {
-  font-size: 1.1rem;
+.navbar__back:hover {
+  background: var(--c-fill);
+  text-decoration: none;
+}
+.navbar__title {
+  min-width: 0;
+  max-width: 46vw;
+  text-align: center;
+}
+.navbar__title h1 {
   margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.toolbar__meta {
-  gap: 6px;
-  font-size: 0.8rem;
-  min-width: 0;
-}
-.owner {
+.navbar__title p {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--c-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.workspace {
-  flex: 1;
-  min-height: 0;
+.navbar__actions {
+  justify-self: end;
+  display: flex;
+  gap: 2px;
+}
+
+/* Controles de zoom */
+.zoom {
+  position: absolute;
+  right: 16px;
+  bottom: calc(16px + var(--safe-bottom));
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  border-radius: 14px;
+  border: 1px solid var(--c-border);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.zoom__btn {
   display: grid;
-  grid-template-columns: 1fr;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: none;
+  background: transparent;
+  color: var(--c-text);
+  cursor: pointer;
 }
-.workspace--panel {
-  grid-template-columns: 1fr 340px;
+.zoom__btn + .zoom__btn {
+  border-top: 1px solid var(--c-border);
 }
-.canvas {
-  position: relative;
-  min-width: 0;
-  background-color: var(--c-bg);
-  background-image: radial-gradient(var(--c-dots) 1px, transparent 1px);
-  background-size: 22px 22px;
+.zoom__btn:hover {
+  background: var(--c-fill);
+}
+.minimap {
+  display: block;
 }
 .canvas__empty {
   position: absolute;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 28px 32px;
   text-align: center;
+}
+.canvas__empty p {
+  margin: 0 0 8px;
 }
 .canvas__hint {
   position: absolute;
-  top: 12px;
+  top: calc(70px + var(--safe-top));
   left: 50%;
   transform: translateX(-50%);
+  z-index: 4;
   margin: 0;
-  padding: 6px 14px;
-  background: var(--c-surface);
-  border: 1px solid var(--c-border);
-  opacity: 0.92;
+  padding: 7px 16px;
   border-radius: 999px;
-  font-size: 0.82rem;
+  border: 1px solid var(--c-border);
+  box-shadow: var(--shadow-sm);
+  font-size: 0.8125rem;
   color: var(--c-muted);
-  pointer-events: none;
   white-space: nowrap;
+  pointer-events: none;
 }
-.side {
+
+/* Inspector (ficha de la persona) */
+.inspector {
+  position: absolute;
+  z-index: 12;
+  top: calc(68px + var(--safe-top));
+  right: 12px;
+  bottom: 12px;
+  width: 368px;
+  height: auto;
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--c-border);
+  background: var(--c-material-strong);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  box-shadow: var(--shadow-lg);
+}
+.inspector :deep(.group__body),
+.inspector :deep(.quick__btn) {
   background: var(--c-surface);
-  border-left: 1px solid var(--c-border);
-  min-height: 0;
 }
-@media (max-width: 760px) {
-  .hide-sm {
-    display: none !important;
+.inspector-enter-active,
+.inspector-leave-active {
+  transition: opacity 0.25s, transform 0.35s var(--ease);
+}
+.inspector-enter-from,
+.inspector-leave-to {
+  opacity: 0;
+  transform: translateX(24px);
+}
+.hint-short {
+  display: none;
+}
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.2s;
+}
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+}
+
+@media (max-width: 767px) {
+  .navbar {
+    padding-left: 4px;
+    padding-right: 4px;
   }
-  .workspace--panel {
-    grid-template-columns: 1fr;
-    grid-template-rows: 1fr 55%;
+  .navbar__back-label {
+    display: none;
   }
-  .toolbar {
-    padding: 8px 10px;
-    gap: 6px;
+  .navbar__title {
+    max-width: 52vw;
   }
-  .toolbar .btn-sm {
-    padding: 6px 10px;
+  .minimap {
+    display: none;
   }
-  .side {
-    border-left: none;
-    border-top: 1px solid var(--c-border);
-    border-radius: 16px 16px 0 0;
-    box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.08);
+  .zoom {
+    flex-direction: row;
+    right: 12px;
+    bottom: calc(12px + var(--safe-bottom));
+  }
+  .zoom__btn + .zoom__btn {
+    border-top: none;
+    border-left: 1px solid var(--c-border);
   }
   .canvas__hint {
-    white-space: normal;
-    width: max-content;
-    max-width: 90%;
-    text-align: center;
+    max-width: calc(100vw - 32px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .hint-long {
+    display: none;
+  }
+  .hint-short {
+    display: inline;
+  }
+  /* En móvil, la ficha es una hoja inferior */
+  .inspector {
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: auto;
+    height: 58%;
+    border-radius: 14px 14px 0 0;
+    border-width: 1px 0 0;
+    padding-bottom: var(--safe-bottom);
+  }
+  .inspector-enter-from,
+  .inspector-leave-to {
+    transform: translateY(100%);
+    opacity: 1;
   }
 }
 </style>
@@ -443,30 +636,14 @@ watch(
 .vue-flow__edge {
   pointer-events: none;
 }
-/* Controles y minimapa de Vue Flow adaptados al tema */
-.vue-flow__controls {
-  box-shadow: var(--shadow);
-  border-radius: var(--radius-sm);
-  overflow: hidden;
-}
-.vue-flow__controls-button {
-  background: var(--c-surface);
-  border-bottom-color: var(--c-border);
-  color: var(--c-text);
-  fill: var(--c-text);
-  width: 32px;
-  height: 32px;
-}
-.vue-flow__controls-button:hover {
-  background: var(--c-surface-2);
-}
-.vue-flow__controls-button svg {
-  fill: currentColor;
-}
 .vue-flow__minimap {
-  background: var(--c-surface);
-  border: 1px solid var(--c-border);
-  border-radius: var(--radius-sm);
+  border-radius: 14px;
   overflow: hidden;
+  border: 1px solid var(--c-border);
+  background: var(--c-material-strong);
+  box-shadow: var(--shadow);
+}
+.vue-flow__panel.bottom.left {
+  margin: 0 0 calc(16px + var(--safe-bottom)) 16px;
 }
 </style>

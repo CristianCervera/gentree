@@ -2,9 +2,10 @@
 import { computed, onBeforeUnmount, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
-import AppHeader from '@/components/AppHeader.vue';
+import AppSidebar from '@/components/AppSidebar.vue';
 import TabBar from '@/components/TabBar.vue';
 import ToastStack from '@/components/ToastStack.vue';
+import ConfirmHost from '@/components/ConfirmHost.vue';
 import { useAuthStore } from '@/stores/auth.js';
 import { useMessagesStore } from '@/stores/messages.js';
 import { useToastStore } from '@/stores/toast.js';
@@ -19,8 +20,8 @@ const route = useRoute();
 const router = useRouter();
 
 let typingTimer = null;
-const showChrome = computed(() => auth.isAuthenticated);
-// En móvil la barra inferior se oculta dentro de una conversación o del editor, para ganar espacio
+const showChrome = computed(() => auth.isAuthenticated && !route.meta.public);
+// En móvil la barra de pestañas se oculta dentro de un chat y del editor, para ganar espacio
 const showTabbar = computed(
   () => showChrome.value && !(route.name === 'messages' && route.params.userId) && route.name !== 'tree',
 );
@@ -40,7 +41,8 @@ const offs = [
     await messages.receive(payload, auth.user?.id);
     const incoming = payload.message.senderId !== auth.user?.id;
     if (incoming && route.name !== 'messages') {
-      toast.show(`💬 ${payload.sender.displayName}: ${payload.message.body.slice(0, 80)}`, {
+      toast.show(`${payload.sender.displayName}: ${payload.message.body.slice(0, 80)}`, {
+        icon: 'chat',
         action: { label: t('common.view'), run: () => router.push(`/messages/${payload.sender.id}`) },
       });
     }
@@ -52,7 +54,8 @@ const offs = [
     typingTimer = setTimeout(() => (messages.typingFrom = null), 3000);
   }),
   onSocket('tree:shared', ({ treeId, name, by }) => {
-    toast.success(`🌳 ${t('messages.sharedWithYou', { name: by.displayName, tree: name })}`, {
+    toast.success(t('messages.sharedWithYou', { name: by.displayName, tree: name }), {
+      icon: 'tree',
       timeout: 8000,
       action: { label: t('common.open'), run: () => router.push(`/trees/${treeId}`) },
     });
@@ -62,16 +65,20 @@ onBeforeUnmount(() => offs.forEach((off) => off()));
 </script>
 
 <template>
-  <div class="app" :class="{ 'app--fullscreen': route.meta.fullscreen, 'app--tabbar': showTabbar }">
-    <AppHeader v-if="showChrome" />
+  <div
+    class="app"
+    :class="{ 'app--chrome': showChrome, 'app--tabbar': showTabbar, 'app--fullscreen': route.meta.fullscreen }"
+  >
+    <AppSidebar v-if="showChrome" class="app__sidebar" />
     <main class="app__main">
       <RouterView />
     </main>
-    <TabBar v-if="showTabbar" />
+    <TabBar v-if="showTabbar" class="app__tabbar" />
     <ToastStack />
+    <ConfirmHost />
     <Transition name="waking">
-      <div v-if="serverWaking" class="waking" role="status">
-        <span class="waking__spinner" aria-hidden="true" />
+      <div v-if="serverWaking" class="waking material" role="status">
+        <span class="spinner" aria-hidden="true" />
         {{ t('common.waking') }}
       </div>
     </Transition>
@@ -80,24 +87,48 @@ onBeforeUnmount(() => offs.forEach((off) => off()));
 
 <style scoped>
 .app {
-  min-height: 100%;
-  display: flex;
-  flex-direction: column;
+  height: 100dvh;
+  display: grid;
+  grid-template-columns: 1fr;
+  grid-template-rows: minmax(0, 1fr);
 }
 .app__main {
-  flex: 1;
+  min-width: 0;
   min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
 }
-.app--fullscreen {
-  height: 100dvh;
+.app--fullscreen .app__main {
   overflow: hidden;
 }
 .app:not(.app--tabbar) {
   --tabbar-h: 0px;
 }
+.app__tabbar {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .app--chrome {
+    grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+  }
+}
+@media (max-width: 767px) {
+  .app__sidebar {
+    display: none;
+  }
+  .app__tabbar {
+    display: flex;
+  }
+  .app--fullscreen.app--tabbar .app__main {
+    padding-bottom: var(--tabbar-h);
+  }
+}
+
 .waking {
   position: fixed;
-  top: calc(12px + env(safe-area-inset-top, 0px));
+  top: calc(12px + var(--safe-top));
   left: 50%;
   transform: translateX(-50%);
   z-index: 1100;
@@ -105,38 +136,25 @@ onBeforeUnmount(() => offs.forEach((off) => off()));
   align-items: center;
   gap: 10px;
   max-width: calc(100vw - 24px);
-  padding: 10px 16px;
+  padding: 10px 18px;
   border-radius: 999px;
-  background: var(--c-surface);
   border: 1px solid var(--c-border);
   box-shadow: var(--shadow-lg);
-  font-size: 0.88rem;
+  font-size: 0.875rem;
+  font-weight: 500;
 }
-.waking__spinner {
+.waking .spinner {
   width: 16px;
   height: 16px;
-  flex-shrink: 0;
-  border-radius: 50%;
-  border: 2px solid var(--c-primary-soft);
   border-top-color: var(--c-primary);
-  animation: spin 0.8s linear infinite;
-}
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
 }
 .waking-enter-active,
 .waking-leave-active {
-  transition: opacity 0.2s;
+  transition: opacity 0.25s, transform 0.3s var(--ease);
 }
 .waking-enter-from,
 .waking-leave-to {
   opacity: 0;
-}
-@media (max-width: 640px) {
-  .app--fullscreen.app--tabbar .app__main {
-    padding-bottom: var(--tabbar-h);
-  }
+  transform: translate(-50%, -10px);
 }
 </style>

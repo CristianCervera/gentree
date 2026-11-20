@@ -5,9 +5,9 @@ let nextId = 1;
 export const useToastStore = defineStore('toast', {
   state: () => ({ items: [] }),
   actions: {
-    show(message, { type = 'info', timeout = 4000, action = null } = {}) {
+    show(message, { type = 'info', timeout = 4000, action = null, icon = null } = {}) {
       const id = nextId++;
-      this.items.push({ id, message, type, action });
+      this.items.push({ id, message, type, action, icon });
       if (this.items.length > 3) this.items.splice(0, this.items.length - 3);
       if (timeout) setTimeout(() => this.dismiss(id), timeout);
       return id;

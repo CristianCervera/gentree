@@ -26,6 +26,15 @@ La API vive en el repositorio [`gentree-back`](https://github.com/CristianCerver
   inferior y la ficha de la persona ocupa la mitad baja de la pantalla. Es una **PWA instalable**
   (manifest e iconos) y respeta las zonas seguras del notch.
 
+## Diseño
+
+Interfaz inspirada en las Human Interface Guidelines de Apple: barra lateral (escritorio) y barra de pestañas
+(móvil) translúcidas, títulos grandes, listas agrupadas, hojas modales, alertas propias, iconos propios y
+controles de 44 px. Colores, tipografía y materiales están definidos como variables en `src/styles/main.css`
+(con tema oscuro bajo `:root[data-theme='dark']`).
+
+La auditoría completa, con capturas de antes y después, está en [`docs/design-audit.md`](docs/design-audit.md).
+
 ## Stack
 
 Vue 3 (`<script setup>`) · Vite · Vue Router · Pinia · vue-i18n · Axios · Socket.IO client · Vue Flow · dagre · Vitest
@@ -70,11 +79,11 @@ El **login con Google** no necesita configuración aquí: el frontend pide el cl
 ```
 src/
 ├── api/            # cliente HTTP (axios) y llamadas a la API
-├── components/     # componentes reutilizables (modales, avatar, buscador, selector de idioma/tema…)
+├── components/     # componentes reutilizables (logo, iconos, barra lateral y de pestañas, hojas, alertas…)
 │   └── tree/       # nodo de persona, ficha lateral, diálogos del editor de árboles
 ├── i18n/           # traducciones (es.js, en.js) y configuración de vue-i18n
 ├── router/         # rutas y guardas de autenticación
-├── services/       # conexión Socket.IO
+├── services/       # Socket.IO, diálogo de confirmación, estado del servidor
 ├── stores/         # Pinia: auth, preferencias (idioma/tema), mensajes, notificaciones
 ├── utils/family.js # cálculo del layout del árbol y de los familiares
 └── views/          # páginas: login, registro, árboles, editor, mensajes, perfil

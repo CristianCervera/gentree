@@ -10,17 +10,11 @@ const props = defineProps({
 });
 
 const url = computed(() => assetUrl(props.src));
-// Color estable a partir del nombre
-const hue = computed(() => [...props.name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7));
 </script>
 
 <template>
-  <span
-    class="avatar hue-bg"
-    :style="{ width: `${size}px`, height: `${size}px`, fontSize: `${size * 0.38}px`, '--hue': hue }"
-    :title="name"
-  >
-    <img v-if="url" :src="url" :alt="name" referrerpolicy="no-referrer" />
+  <span class="avatar monogram" :style="{ width: `${size}px`, height: `${size}px`, fontSize: `${size * 0.4}px` }">
+    <img v-if="url" :src="url" :alt="name" referrerpolicy="no-referrer" loading="lazy" />
     <template v-else>{{ initials(name) }}</template>
   </span>
 </template>
@@ -32,7 +26,8 @@ const hue = computed(() => [...props.name].reduce((h, c) => (h * 31 + c.charCode
   flex-shrink: 0;
   border-radius: 50%;
   overflow: hidden;
-  font-weight: 700;
+  font-weight: 600;
+  letter-spacing: 0.01em;
   user-select: none;
 }
 .avatar img {

@@ -19,7 +19,6 @@
   "homepage": "https://github.com/CristianCervera/gentree#readme",
   "dependencies": {
     "@dagrejs/dagre": "^3.1.3",
-    "@vue-flow/controls": "^1.1.3",
     "@vue-flow/core": "^1.48.2",
     "@vue-flow/minimap": "^1.5.4",
     "axios": "^1.21.1",

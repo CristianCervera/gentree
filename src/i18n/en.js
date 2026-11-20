@@ -7,7 +7,7 @@ export default {
     waking: 'Waking up the server… The first load can take up to a minute.', open: 'Open', view: 'View',
     persons: 'no people | {n} person | {n} people',
   },
-  nav: { trees: 'My trees', messages: 'Messages', profile: 'My profile', logout: 'Sign out', settings: 'Settings' },
+  nav: { trees: 'Trees', messages: 'Messages', profile: 'My profile', logout: 'Sign out', settings: 'Settings', main: 'Main navigation' },
   prefs: {
     title: 'Preferences', language: 'Language', theme: 'Theme',
     light: 'Light', dark: 'Dark', system: 'System',
@@ -26,12 +26,16 @@ export default {
     loginFailed: 'Could not sign in', registerFailed: 'Could not create the account',
     googleFailed: 'Could not continue with Google', googleLoadFailed: 'Could not load Google',
     sessionExpired: 'Your session has expired',
+    passwordHint: 'At least 8 characters.',
     privacy: 'Privacy', terms: 'Terms',
     serverUnreachable: 'Cannot reach the server, so Google sign-in is unavailable. Check VITE_API_URL (Cloudflare) and CLIENT_URL (Render).',
   },
   profile: {
     title: 'My profile', noEmail: 'No email', withPassword: 'Username and password', withGoogle: 'Google account',
     displayName: 'Display name', updated: 'Profile updated', account: 'Account',
+    displayNameHint: 'This is how others see you in shared trees and messages.',
+    legal: 'Legal', privacy: 'Privacy policy', terms: 'Terms of use',
+    confirmLogout: 'Sign out on this device?',
   },
   trees: {
     title: 'My trees', subtitle: 'Every tree is private until you decide to share it.', new: 'New tree',
@@ -40,6 +44,9 @@ export default {
     loadFailed: 'Could not load the trees', deleteTree: 'Delete tree',
     confirmDelete: 'Delete the tree “{name}” and everyone in it? This cannot be undone.',
     confirmLeave: 'Stop having access to the tree “{name}”?', deleted: 'Tree deleted',
+    confirmDeleteTitle: 'Delete “{name}”?', confirmDeleteText: 'Everyone in it and all their photos will be removed. This cannot be undone.',
+    confirmLeaveTitle: 'Leave “{name}”?', confirmLeaveText: 'You will no longer see this tree unless its owner shares it with you again.',
+    updated: 'Updated {date}',
     write: 'Message', leave: 'Leave',
     roles: { owner: 'Owner', editor: 'Can edit', viewer: 'View only' },
     create: {
@@ -59,6 +66,8 @@ export default {
     confirmDeletePerson: 'Delete {name} from the tree? Their relationships will also be removed.',
     accessLost: 'You no longer have access to this tree',
     rootPerson: 'Root person', couple: 'Couple',
+    zoom: 'Zoom', zoomIn: 'Zoom in', zoomOut: 'Zoom out',
+    confirmDeletePersonTitle: 'Delete {name}?', confirmDeletePersonText: 'Their relationships with the rest of the tree will also be removed.',
   },
   person: {
     noDescription: 'No description.', makeRoot: 'Make root', addRelative: 'Add relative',
@@ -67,6 +76,7 @@ export default {
     family: 'Family', noRelatives: 'No relatives in the tree yet.',
     parents: 'Parents', partners: 'Partners', children: 'Children', siblings: 'Siblings',
     unlink: 'Remove relationship (does not delete the person)',
+    deleteFromTree: 'Delete from tree',
     form: {
       editTitle: 'Edit {name}', addTitle: 'Add person',
       parent: 'Add a parent of {name}', child: 'Add a child of {name}', partner: 'Add a partner of {name}', sibling: 'Add a sibling of {name}',
@@ -85,7 +95,7 @@ export default {
   share: {
     title: 'Share “{name}”', intro: 'Only you and the people on this list can see the tree.',
     addPlaceholder: 'Add a user by name or {at}username…', permission: 'Permission',
-    done: 'Tree shared with {name}', revoke: 'Remove access',
+    done: 'Tree shared with {name}', revoke: 'Remove access', people: 'People with access',
   },
   treeSettings: { title: 'Tree settings', name: 'Name', description: 'Description' },
   users: { searchPlaceholder: 'Search by name or username…', notFound: 'No users found' },
@@ -97,6 +107,7 @@ export default {
     read: 'Read', sent: 'Sent', placeholder: 'Write a message…', send: 'Send',
     today: 'Today', yesterday: 'Yesterday', openFailed: 'Could not open the conversation', sendFailed: 'Could not send the message',
     sharedWithYou: '{name} shared the tree “{tree}” with you',
+    unread: '{n} unread | {n} unread | {n} unread',
   },
   notFound: { title: 'Page not found', text: 'This branch of the tree does not exist.', home: 'Back to home' },
 };

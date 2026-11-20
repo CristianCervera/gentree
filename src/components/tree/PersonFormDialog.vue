@@ -5,6 +5,7 @@ import BaseModal from '@/components/BaseModal.vue';
 import { treesApi } from '@/api/index.js';
 import { assetUrl, errorMessage } from '@/api/http.js';
 import { initials } from '@/utils/family.js';
+import AppIcon from '@/components/AppIcon.vue';
 
 const props = defineProps({
   treeId: { type: String, required: true },
@@ -95,18 +96,24 @@ async function submit() {
       <div v-if="error" class="form-error">{{ error }}</div>
 
       <div class="photo">
-        <div class="photo__preview">
+        <label class="photo__preview monogram" :class="{ 'photo__preview--empty': !currentPhoto }">
           <img v-if="currentPhoto" :src="currentPhoto" alt="" />
-          <span v-else>{{ initials(form.name) }}</span>
-        </div>
+          <span v-else-if="form.name.trim()">{{ initials(form.name) }}</span>
+          <AppIcon v-else name="person" :size="40" :stroke="1.5" />
+          <span class="photo__badge" aria-hidden="true"><AppIcon name="photo" :size="15" :stroke="2" /></span>
+          <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" class="sr-only" @change="onFile" />
+          <span class="sr-only">{{ currentPhoto ? t('person.form.changePhoto') : t('person.form.uploadPhoto') }}</span>
+        </label>
         <div class="photo__actions">
-          <label class="btn btn-sm">
+          <label class="btn btn-sm btn-tinted btn-pill photo__pick">
             {{ currentPhoto ? t('person.form.changePhoto') : t('person.form.uploadPhoto') }}
             <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" class="sr-only" @change="onFile" />
           </label>
-          <button v-if="currentPhoto" type="button" class="btn btn-sm btn-ghost" @click="clearPhoto">{{ t('person.form.removePhoto') }}</button>
-          <span class="hint">{{ t('person.form.photoHint') }}</span>
+          <button v-if="currentPhoto" type="button" class="btn btn-sm btn-plain photo__remove" @click="clearPhoto">
+            {{ t('person.form.removePhoto') }}
+          </button>
         </div>
+        <span class="hint photo__hint">{{ t('person.form.photoHint') }}</span>
       </div>
 
       <div class="field">
@@ -135,7 +142,7 @@ async function submit() {
     </form>
     <template #footer>
       <button class="btn" type="button" @click="emit('close')">{{ t('common.cancel') }}</button>
-      <button class="btn btn-primary" type="submit" form="person-form" :disabled="saving">
+      <button class="btn btn-primary" type="submit" form="person-form" :disabled="saving || !form.name.trim()">
         {{ saving ? t('common.saving') : editing ? t('person.form.saveChanges') : t('common.add') }}
       </button>
     </template>
@@ -145,35 +152,58 @@ async function submit() {
 <style scoped>
 .photo {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 16px;
-  margin-bottom: 18px;
+  gap: 10px;
+  margin: 4px 0 22px;
 }
 .photo__preview {
-  width: 88px;
-  height: 88px;
+  position: relative;
+  width: 112px;
+  height: 112px;
   border-radius: 50%;
-  overflow: hidden;
-  background: var(--c-surface-2);
   display: grid;
   place-items: center;
-  font-size: 1.6rem;
-  font-weight: 700;
-  color: var(--c-muted);
-  flex-shrink: 0;
+  font-size: 2.4rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14);
 }
-.photo__preview img {
+.photo__preview > img {
   width: 100%;
   height: 100%;
+  border-radius: 50%;
   object-fit: cover;
+}
+.photo__preview:focus-within {
+  outline: 3px solid color-mix(in srgb, var(--c-primary) 55%, transparent);
+  outline-offset: 3px;
+}
+.photo__badge {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--c-primary);
+  color: var(--c-on-primary);
+  box-shadow: 0 0 0 3px var(--c-surface);
 }
 .photo__actions {
   display: flex;
-  flex-wrap: wrap;
   gap: 6px;
-  align-items: center;
 }
-.photo__actions .hint {
-  width: 100%;
+.photo__pick {
+  cursor: pointer;
+}
+.photo__remove {
+  --btn-fg: var(--c-danger);
+}
+.photo__hint {
+  padding: 0;
+  text-align: center;
 }
 </style>

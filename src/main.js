@@ -8,7 +8,6 @@ import { usePreferencesStore } from './stores/preferences.js';
 import { i18n } from './i18n/index.js';
 import '@vue-flow/core/dist/style.css';
 import '@vue-flow/core/dist/theme-default.css';
-import '@vue-flow/controls/dist/style.css';
 import '@vue-flow/minimap/dist/style.css';
 import './styles/main.css';
 

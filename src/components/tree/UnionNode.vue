@@ -19,10 +19,10 @@ const { t } = useI18n();
   height: 12px;
   border-radius: 50%;
   background: var(--c-edge);
+  box-shadow: 0 0 0 3px var(--c-bg);
 }
 .union--couple {
   background: var(--c-couple);
-  box-shadow: 0 0 0 3px var(--c-accent-soft);
 }
 .union__handle {
   opacity: 0;

@@ -1,12 +1,14 @@
 <script setup>
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useAuthStore } from '@/stores/auth.js';
 import { useToastStore } from '@/stores/toast.js';
 import { errorMessage } from '@/api/http.js';
+import { confirmDialog } from '@/services/confirm.js';
 import UserAvatar from '@/components/UserAvatar.vue';
 import PrefsSwitcher from '@/components/PrefsSwitcher.vue';
+import AppIcon from '@/components/AppIcon.vue';
 
 const { t } = useI18n();
 const auth = useAuthStore();
@@ -14,11 +16,16 @@ const toast = useToastStore();
 const router = useRouter();
 const displayName = ref(auth.user.displayName);
 const saving = ref(false);
+watch(
+  () => auth.user?.displayName,
+  (v) => v && (displayName.value = v),
+);
 
 async function save() {
+  if (!displayName.value.trim() || displayName.value === auth.user.displayName) return;
   saving.value = true;
   try {
-    await auth.updateProfile({ displayName: displayName.value });
+    await auth.updateProfile({ displayName: displayName.value.trim() });
     toast.success(t('profile.updated'));
   } catch (e) {
     toast.error(errorMessage(e));
@@ -27,84 +34,138 @@ async function save() {
   }
 }
 
-function logout() {
+async function logout() {
+  const ok = await confirmDialog({ title: t('profile.confirmLogout'), confirmLabel: t('nav.logout'), destructive: true });
+  if (!ok) return;
   auth.logout();
   router.push({ name: 'login' });
 }
 </script>
 
 <template>
-  <div class="page profile">
-    <h1>{{ t('profile.title') }}</h1>
+  <div class="page settings">
+    <h1>{{ t('nav.settings') }}</h1>
 
-    <section class="card profile__card">
-      <div class="row profile__head">
-        <UserAvatar :name="auth.user.displayName" :src="auth.user.avatarUrl" :size="64" />
-        <div class="profile__id">
-          <strong>{{ '@' + auth.user.username }}</strong>
-          <div class="muted">{{ auth.user.email || t('profile.noEmail') }}</div>
-          <div class="row profile__badges">
-            <span v-if="auth.user.hasPassword" class="badge">{{ t('profile.withPassword') }}</span>
-            <span v-if="auth.user.hasGoogle" class="badge badge-primary">{{ t('profile.withGoogle') }}</span>
-          </div>
-        </div>
+    <section class="profile-card">
+      <UserAvatar :name="auth.user.displayName" :src="auth.user.avatarUrl" :size="84" />
+      <h2 class="profile-card__name">{{ auth.user.displayName }}</h2>
+      <p class="profile-card__user">{{ '@' + auth.user.username }}<template v-if="auth.user.email"> · {{ auth.user.email }}</template></p>
+      <div class="profile-card__badges">
+        <span v-if="auth.user.hasPassword" class="badge"><AppIcon name="lock" :size="12" :stroke="2.2" />{{ t('profile.withPassword') }}</span>
+        <span v-if="auth.user.hasGoogle" class="badge badge-primary"><AppIcon name="globe" :size="12" :stroke="2.2" />{{ t('profile.withGoogle') }}</span>
       </div>
-      <form @submit.prevent="save">
-        <div class="field">
-          <label for="dn">{{ t('profile.displayName') }}</label>
-          <input id="dn" v-model="displayName" required maxlength="100" />
-        </div>
-        <button class="btn btn-primary" :disabled="saving">{{ t('common.save') }}</button>
-      </form>
     </section>
 
-    <section class="card profile__card">
-      <h2>{{ t('prefs.title') }}</h2>
-      <p class="hint">{{ t('prefs.hint') }}</p>
-      <PrefsSwitcher />
+    <form class="group" @submit.prevent="save">
+      <h3 class="group__header">{{ t('profile.account') }}</h3>
+      <div class="group__body">
+        <label class="row-item name-row">
+          <span class="name-row__label">{{ t('profile.displayName') }}</span>
+          <input
+            v-model="displayName"
+            class="name-row__input"
+            required
+            maxlength="100"
+            autocomplete="name"
+            @blur="save"
+            @keydown.enter.prevent="$event.target.blur()"
+          />
+          <span v-if="saving" class="spinner" aria-hidden="true" />
+        </label>
+      </div>
+      <p class="group__footer">{{ t('profile.displayNameHint') }}</p>
+    </form>
+
+    <section class="group">
+      <h3 class="group__header">{{ t('prefs.title') }}</h3>
+      <div class="group__body prefs-body">
+        <PrefsSwitcher />
+      </div>
+      <p class="group__footer">{{ t('prefs.hint') }}</p>
     </section>
 
-    <p class="muted profile__legal">
-      <RouterLink to="/privacy">{{ t('auth.privacy') }}</RouterLink> · <RouterLink to="/terms">{{ t('auth.terms') }}</RouterLink>
-    </p>
+    <section class="group">
+      <h3 class="group__header">{{ t('profile.legal') }}</h3>
+      <div class="group__body" style="--sep-inset: 58px">
+        <RouterLink to="/privacy" class="row-item">
+          <span class="row-item__icon" style="background: #0a84ff"><AppIcon name="shield" :size="18" :stroke="2" /></span>
+          <span class="row-item__body"><span class="row-item__title">{{ t('profile.privacy') }}</span></span>
+          <AppIcon name="chevronRight" :size="16" :stroke="2.4" class="row-item__chevron" />
+        </RouterLink>
+        <RouterLink to="/terms" class="row-item">
+          <span class="row-item__icon" style="background: #8e8e93"><AppIcon name="doc" :size="18" :stroke="2" /></span>
+          <span class="row-item__body"><span class="row-item__title">{{ t('profile.terms') }}</span></span>
+          <AppIcon name="chevronRight" :size="16" :stroke="2.4" class="row-item__chevron" />
+        </RouterLink>
+      </div>
+    </section>
 
-    <button class="btn btn-danger btn-block profile__logout" @click="logout">{{ t('nav.logout') }}</button>
+    <section class="group">
+      <div class="group__body">
+        <button class="row-item row-item--danger row-item--center" @click="logout">{{ t('nav.logout') }}</button>
+      </div>
+    </section>
   </div>
 </template>
 
 <style scoped>
-.profile {
-  max-width: 560px;
+.settings {
+  max-width: 640px;
 }
-.profile__card {
-  padding: 24px;
-  margin-bottom: 16px;
-}
-.profile__head {
-  gap: 16px;
-  margin-bottom: 24px;
-}
-.profile__id {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.profile__badges {
-  margin-top: 6px;
-  flex-wrap: wrap;
-}
-.profile__logout {
-  display: none;
-}
-.profile__legal {
-  font-size: 0.85rem;
+.profile-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin: 8px 0 32px;
   text-align: center;
 }
-@media (max-width: 640px) {
-  .profile__card {
-    padding: 18px;
-  }
-  .profile__logout {
-    display: flex;
+.profile-card__name {
+  margin: 10px 0 0;
+  font-size: 1.5rem;
+}
+.profile-card__user {
+  margin: 0;
+  color: var(--c-muted);
+  overflow-wrap: anywhere;
+}
+.profile-card__badges {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+.name-row {
+  cursor: text;
+}
+.name-row__label {
+  flex-shrink: 0;
+}
+.name-row__input {
+  flex: 1;
+  min-width: 0;
+  min-height: 32px;
+  border: none;
+  background: transparent;
+  color: var(--c-muted);
+  font: inherit;
+  text-align: right;
+}
+.name-row__input:focus {
+  outline: none;
+  color: var(--c-text);
+}
+.name-row .spinner {
+  width: 16px;
+  height: 16px;
+}
+.prefs-body {
+  padding: 16px;
+}
+@media (max-width: 767px) {
+  .name-row__input {
+    font-size: 17px;
   }
 }
 </style>

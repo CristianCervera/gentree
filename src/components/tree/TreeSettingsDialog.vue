@@ -2,6 +2,7 @@
 import { reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseModal from '@/components/BaseModal.vue';
+import { confirmDialog } from '@/services/confirm.js';
 import { treesApi } from '@/api/index.js';
 import { errorMessage } from '@/api/http.js';
 
@@ -27,7 +28,13 @@ async function submit() {
 }
 
 async function remove() {
-  if (!confirm(t('trees.confirmDelete', { name: props.tree.name }))) return;
+  const ok = await confirmDialog({
+    title: t('trees.confirmDeleteTitle', { name: props.tree.name }),
+    message: t('trees.confirmDeleteText'),
+    confirmLabel: t('common.delete'),
+    destructive: true,
+  });
+  if (!ok) return;
   try {
     await treesApi.remove(props.tree.id);
     emit('deleted');
@@ -51,10 +58,19 @@ async function remove() {
       </div>
     </form>
     <template #footer>
-      <button v-if="tree.role === 'owner'" class="btn btn-danger" type="button" @click="remove">{{ t('trees.deleteTree') }}</button>
+      <button v-if="tree.role === 'owner'" class="btn btn-danger danger-btn" type="button" @click="remove">{{ t('trees.deleteTree') }}</button>
       <span class="spacer" />
       <button class="btn" type="button" @click="emit('close')">{{ t('common.cancel') }}</button>
       <button class="btn btn-primary" type="submit" form="tree-settings" :disabled="saving">{{ t('common.save') }}</button>
     </template>
   </BaseModal>
 </template>
+
+<style scoped>
+@media (max-width: 767px) {
+  .danger-btn {
+    order: 3;
+    flex-basis: 100% !important;
+  }
+}
+</style>
