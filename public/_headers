@@ -1,3 +1,25 @@
 # Los archivos de /assets llevan hash en el nombre: se pueden cachear para siempre
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
+
+# La página principal nunca se guarda: así cada visita usa la última versión publicada
+/
+  Cache-Control: no-cache, no-store, must-revalidate
+/index.html
+  Cache-Control: no-cache, no-store, must-revalidate
+/login
+  Cache-Control: no-cache, no-store, must-revalidate
+/register
+  Cache-Control: no-cache, no-store, must-revalidate
+/status
+  Cache-Control: no-cache, no-store, must-revalidate
+/trees
+  Cache-Control: no-cache, no-store, must-revalidate
+/trees/*
+  Cache-Control: no-cache, no-store, must-revalidate
+/messages
+  Cache-Control: no-cache, no-store, must-revalidate
+/messages/*
+  Cache-Control: no-cache, no-store, must-revalidate
+/profile
+  Cache-Control: no-cache, no-store, must-revalidate
