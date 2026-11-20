@@ -732,3 +732,9 @@ a.row-item:hover {
   font-size: 0.8125rem;
   color: var(--c-muted);
 }
+
+/* Con una hoja modal abierta, la página de detrás no se desplaza */
+html.modal-open,
+html.modal-open body {
+  overflow: hidden;
+}
