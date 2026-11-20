@@ -28,7 +28,8 @@ export default {
     sessionExpired: 'Your session has expired',
     passwordHint: 'At least 8 characters.',
     privacy: 'Privacy', terms: 'Terms',
-    serverUnreachable: 'Cannot reach the server, so Google sign-in is unavailable. Check VITE_API_URL (Cloudflare) and CLIENT_URL (Render).',
+    serverUnreachable: 'Could not connect to the server. It may be starting up: wait a moment and try again.',
+    connecting: 'Connecting to the server…', retry: 'Try again',
   },
   profile: {
     title: 'My profile', noEmail: 'No email', withPassword: 'Username and password', withGoogle: 'Google account',

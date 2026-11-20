@@ -4,13 +4,16 @@ import { API_URL, tokenStorage } from '@/api/http.js';
 import { connectSocket, disconnectSocket } from '@/services/socket.js';
 import { usePreferencesStore } from './preferences.js';
 
+let configPromise = null;
+
 export const useAuthStore = defineStore('auth', {
   state: () => ({
     user: null,
     token: tokenStorage.get(),
     ready: false,
     googleClientId: undefined, // undefined = sin cargar, null = desactivado
-    configError: false, // true si no se pudo contactar con el backend
+    configError: false, // true si no se pudo contactar con el backend tras varios intentos
+    configLoading: false,
   }),
   getters: {
     isAuthenticated: (s) => Boolean(s.token && s.user),
@@ -31,18 +34,36 @@ export const useAuthStore = defineStore('auth', {
       }
       this.ready = true;
     },
-    async loadConfig() {
+    /**
+     * Pide la configuración pública al backend. Si falla (servidor despertando o desplegando
+     * una versión nueva), reintenta durante ~1 minuto antes de darse por vencido.
+     */
+    async loadConfig({ retries = 7 } = {}) {
       if (this.googleClientId !== undefined) return;
-      try {
-        const cfg = await authApi.config();
-        if (!cfg || typeof cfg !== 'object') throw new Error('respuesta no válida');
-        this.googleClientId = cfg.googleClientId || null;
-        this.configError = false;
-      } catch (e) {
-        // No se guarda en caché: se reintentará la próxima vez que se muestre el botón
-        this.configError = true;
-        console.error('[GenTree] No se pudo obtener /api/config del backend', API_URL || '(mismo origen)', e);
-      }
+      if (configPromise) return configPromise;
+      this.configLoading = true;
+      this.configError = false;
+      configPromise = (async () => {
+        for (let attempt = 0; attempt <= retries; attempt++) {
+          try {
+            const cfg = await authApi.config();
+            if (!cfg || typeof cfg !== 'object') throw new Error('respuesta no válida');
+            this.googleClientId = cfg.googleClientId || null;
+            return;
+          } catch (e) {
+            if (attempt === retries) {
+              this.configError = true;
+              console.error('[GenTree] No se pudo obtener /api/config del backend', API_URL || '(mismo origen)', e);
+            } else {
+              await new Promise((r) => setTimeout(r, Math.min(2000 * (attempt + 1), 12000)));
+            }
+          }
+        }
+      })().finally(() => {
+        this.configLoading = false;
+        configPromise = null;
+      });
+      return configPromise;
     },
     setSession({ token, user }) {
       this.token = token;
