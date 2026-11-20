@@ -6,6 +6,7 @@ import { usePreferencesStore } from './preferences.js';
 
 let configPromise = null;
 let initPromise = null;
+let configChecked = false;
 
 // Último usuario conocido: permite pintar la app al instante aunque el servidor tarde en despertar
 const USER_KEY = 'gentree.user';
@@ -26,6 +27,30 @@ const cachedUser = {
     }
   },
 };
+/**
+ * Client ID de Google conocido sin preguntar al servidor: el de la variable VITE_GOOGLE_CLIENT_ID
+ * (si se configura en Cloudflare) o el último recibido del backend. Así el botón de Google
+ * aparece al instante aunque el servidor gratuito esté dormido.
+ */
+const GOOGLE_KEY = 'gentree.googleClientId';
+const knownGoogleClientId = () => {
+  const fromEnv = (import.meta.env.VITE_GOOGLE_CLIENT_ID || '').trim();
+  if (fromEnv) return fromEnv;
+  try {
+    return localStorage.getItem(GOOGLE_KEY) || undefined;
+  } catch {
+    return undefined;
+  }
+};
+const rememberGoogleClientId = (id) => {
+  try {
+    if (id) localStorage.setItem(GOOGLE_KEY, id);
+    else localStorage.removeItem(GOOGLE_KEY);
+  } catch {
+    /* almacenamiento no disponible */
+  }
+};
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export const useAuthStore = defineStore('auth', {
@@ -33,7 +58,7 @@ export const useAuthStore = defineStore('auth', {
     user: null,
     token: tokenStorage.get(),
     ready: false,
-    googleClientId: undefined, // undefined = sin cargar, null = desactivado
+    googleClientId: knownGoogleClientId(), // undefined = sin cargar, null = desactivado
     configError: false, // true si no se pudo contactar con el backend tras varios intentos
     configLoading: false,
     bootStatus: 'ok', // 'retrying' mientras el servidor no responde al arrancar
@@ -101,7 +126,15 @@ export const useAuthStore = defineStore('auth', {
      * una versión nueva), reintenta durante ~1 minuto antes de darse por vencido.
      */
     async loadConfig({ retries = 7 } = {}) {
-      if (this.googleClientId !== undefined) return;
+      if (configChecked) return;
+      // Si ya conocemos el Client ID, no hacemos esperar a nadie: se confirma en segundo plano
+      if (this.googleClientId) {
+        if (!configPromise) this.fetchConfig(retries);
+        return;
+      }
+      return this.fetchConfig(retries);
+    },
+    fetchConfig(retries) {
       if (configPromise) return configPromise;
       this.configLoading = true;
       this.configError = false;
@@ -110,11 +143,18 @@ export const useAuthStore = defineStore('auth', {
           try {
             const cfg = await authApi.config();
             if (!cfg || typeof cfg !== 'object') throw new Error('respuesta no válida');
-            this.googleClientId = cfg.googleClientId || null;
+            const id = cfg.googleClientId || null;
+            // La variable de Cloudflare manda; si no la hay, se recuerda lo que diga el servidor
+            if (!import.meta.env.VITE_GOOGLE_CLIENT_ID) {
+              this.googleClientId = id;
+              rememberGoogleClientId(id);
+            }
+            configChecked = true;
             return;
           } catch (e) {
             if (attempt === retries) {
-              this.configError = true;
+              // Con un Client ID ya conocido el botón sigue funcionando; solo avisamos si no hay ninguno
+              if (!this.googleClientId) this.configError = true;
               console.error('[GenTree] No se pudo obtener /api/config del backend', API_URL || '(mismo origen)', e);
             } else {
               await new Promise((r) => setTimeout(r, Math.min(2000 * (attempt + 1), 12000)));

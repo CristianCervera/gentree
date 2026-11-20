@@ -68,8 +68,10 @@ VITE_API_URL=https://api.tudominio.com npm run build   # genera dist/
 Si el frontend y la API se sirven desde el mismo dominio, deja `VITE_API_URL` vacío.
 Recuerda añadir la URL del frontend a `CLIENT_URL` en el backend.
 
-El **login con Google** no necesita configuración aquí: el frontend pide el client ID a
-`GET /api/config`. Basta con definir `GOOGLE_CLIENT_ID` en el backend.
+El **login con Google** funciona solo con definir `GOOGLE_CLIENT_ID` en el backend: el frontend lo
+pide a `GET /api/config` y lo recuerda en el navegador. Opcionalmente, define también
+`VITE_GOOGLE_CLIENT_ID` (mismo valor) en Cloudflare para que el botón aparezca al instante incluso en
+la primera visita, aunque el backend gratuito esté dormido.
 
 ## Despliegue gratuito (Cloudflare Pages)
 

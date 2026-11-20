@@ -66,7 +66,7 @@ watch(() => [prefs.locale, prefs.resolvedTheme], render);
 </script>
 
 <template>
-  <p v-if="auth.configLoading && !available" class="connecting">
+  <p v-if="auth.configLoading && !available && !auth.googleClientId" class="connecting">
     <span class="spinner" aria-hidden="true" />{{ t('auth.connecting') }}
   </p>
   <div v-else-if="unreachable" class="unreachable" role="status">
