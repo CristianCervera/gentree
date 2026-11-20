@@ -62,9 +62,10 @@ async function run() {
   if (corsFailed) {
     try {
       await withTimeout(fetch(`${apiBase}/api/health`, { mode: 'no-cors', cache: 'no-store' }), 75000);
-      add('reach', true, t('status.reachableNoCors'));
-      add('cors', false, t('status.corsDetail', { origin }));
-      verdict.value ||= { level: 'error', key: 'status.v.cors', params: { origin } };
+      // Responde "algo", pero sin permiso CORS: o CLIENT_URL no coincide, o es Render diciendo que
+      // no hay ningún servicio en esa dirección (eso también llega sin CORS). Damos las dos pistas.
+      add('reach', false, t('status.answersWithoutCors'));
+      verdict.value ||= { level: 'error', key: 'status.v.corsOrNoService', params: { origin, health: `${apiBase}/api/health` } };
     } catch {
       add('reach', false, t('status.unreachable'));
       verdict.value ||= { level: 'error', key: 'status.v.unreachable' };
