@@ -18,7 +18,10 @@ watch(
 );
 
 function onKey(e) {
-  if (e.key === 'Escape') settleConfirm(false);
+  if (e.key === 'Escape') {
+    e.preventDefault();
+    settleConfirm(false);
+  }
 }
 </script>
 

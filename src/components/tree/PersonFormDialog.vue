@@ -1,10 +1,10 @@
 <script setup>
-import { computed, onBeforeUnmount, reactive, ref } from 'vue';
+import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseModal from '@/components/BaseModal.vue';
 import { treesApi } from '@/api/index.js';
 import { assetUrl, errorMessage } from '@/api/http.js';
-import { initials } from '@/utils/family.js';
+import { fullName, personInitials, suggestSurnames } from '@/utils/names.js';
 import AppIcon from '@/components/AppIcon.vue';
 
 const props = defineProps({
@@ -13,6 +13,7 @@ const props = defineProps({
   relation: { type: String, default: null }, // parent | child | partner | sibling
   relative: { type: Object, default: null },
   partners: { type: Array, default: () => [] }, // parejas de `relative` (para elegir el otro progenitor)
+  parents: { type: Array, default: () => [] }, // progenitores actuales de `relative` (para heredar apellidos)
 });
 const emit = defineEmits(['close', 'saved']);
 
@@ -20,9 +21,47 @@ const { t } = useI18n();
 const editing = computed(() => Boolean(props.person));
 const form = reactive({
   name: props.person?.name || '',
+  firstSurname: props.person?.firstSurname || '',
+  secondSurname: props.person?.secondSurname || '',
   description: props.person?.description || '',
   otherParentId: props.relation === 'child' && props.partners.length === 1 ? props.partners[0].id : '',
 });
+
+/* ---------- Herencia de apellidos ---------- */
+const touched = reactive({ firstSurname: false, secondSurname: false });
+const otherParent = computed(() => props.partners.find((p) => p.id === form.otherParentId) || null);
+const suggestion = computed(() =>
+  suggestSurnames({ relation: props.relation, relative: props.relative, otherParent: otherParent.value, parents: props.parents }),
+);
+// Rellena los apellidos heredados mientras el usuario no los haya cambiado a mano
+watch(
+  suggestion,
+  (s) => {
+    if (editing.value || !props.relation) return;
+    if (!touched.firstSurname) form.firstSurname = s.firstSurname;
+    if (!touched.secondSurname) form.secondSurname = s.secondSurname;
+  },
+  { immediate: true },
+);
+const inherited = computed(
+  () =>
+    !editing.value &&
+    props.relation &&
+    (suggestion.value.firstSurname || suggestion.value.secondSurname) &&
+    form.firstSurname === suggestion.value.firstSurname &&
+    form.secondSurname === suggestion.value.secondSurname,
+);
+const inheritHint = computed(() => {
+  if (!inherited.value) return '';
+  const rel = fullName(props.relative);
+  if (props.relation === 'child' && otherParent.value) return t('person.form.inheritBoth', { a: rel, b: fullName(otherParent.value) });
+  if (props.relation === 'sibling') return t('person.form.inheritSame', { name: rel });
+  return t('person.form.inheritFrom', { name: rel });
+});
+function swapSurnames() {
+  [form.firstSurname, form.secondSurname] = [form.secondSurname, form.firstSurname];
+  touched.firstSurname = touched.secondSurname = true;
+}
 const photoFile = ref(null);
 const removePhoto = ref(false);
 const preview = ref(null);
@@ -30,8 +69,8 @@ const error = ref('');
 const saving = ref(false);
 
 const title = computed(() => {
-  if (editing.value) return t('person.form.editTitle', { name: props.person.name });
-  if (props.relation) return t(`person.form.${props.relation}`, { name: props.relative.name });
+  if (editing.value) return t('person.form.editTitle', { name: fullName(props.person) });
+  if (props.relation) return t(`person.form.${props.relation}`, { name: fullName(props.relative) });
   return t('person.form.addTitle');
 });
 
@@ -68,7 +107,13 @@ async function submit() {
   error.value = '';
   saving.value = true;
   try {
-    const fields = { name: form.name, description: form.description, photo: photoFile.value };
+    const fields = {
+      name: form.name,
+      firstSurname: form.firstSurname,
+      secondSurname: form.secondSurname,
+      description: form.description,
+      photo: photoFile.value,
+    };
     let res;
     if (editing.value) {
       if (removePhoto.value) fields.removePhoto = true;
@@ -98,7 +143,7 @@ async function submit() {
       <div class="photo">
         <label class="photo__preview monogram" :class="{ 'photo__preview--empty': !currentPhoto }">
           <img v-if="currentPhoto" :src="currentPhoto" alt="" />
-          <span v-else-if="form.name.trim()">{{ initials(form.name) }}</span>
+          <span v-else-if="form.name.trim()">{{ personInitials(form) }}</span>
           <AppIcon v-else name="person" :size="40" :stroke="1.5" />
           <span class="photo__badge" aria-hidden="true"><AppIcon name="photo" :size="15" :stroke="2" /></span>
           <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" class="sr-only" @change="onFile" />
@@ -118,8 +163,29 @@ async function submit() {
 
       <div class="field">
         <label for="pname">{{ t('person.form.name') }} *</label>
-        <input id="pname" v-model="form.name" required maxlength="120" autofocus />
+        <input id="pname" v-model="form.name" required maxlength="120" autocomplete="off" autofocus />
       </div>
+      <div class="surnames">
+        <div class="field">
+          <label for="ps1">{{ t('person.form.firstSurname') }}</label>
+          <input id="ps1" v-model="form.firstSurname" maxlength="80" autocomplete="off" @input="touched.firstSurname = true" />
+        </div>
+        <button
+          type="button"
+          class="icon-btn icon-btn--sm surnames__swap"
+          :title="t('person.form.swapSurnames')"
+          :aria-label="t('person.form.swapSurnames')"
+          :disabled="!form.firstSurname && !form.secondSurname"
+          @click="swapSurnames"
+        >
+          <AppIcon name="swap" :size="18" />
+        </button>
+        <div class="field">
+          <label for="ps2">{{ t('person.form.secondSurname') }}</label>
+          <input id="ps2" v-model="form.secondSurname" maxlength="80" autocomplete="off" @input="touched.secondSurname = true" />
+        </div>
+      </div>
+      <p v-if="inheritHint" class="inherit"><AppIcon name="tree" :size="14" :stroke="2" />{{ inheritHint }}</p>
       <div class="field">
         <label for="pdesc">{{ t('person.form.description') }}</label>
         <textarea
@@ -134,11 +200,13 @@ async function submit() {
       <div v-if="relation === 'child' && partners.length" class="field">
         <label for="other">{{ t('person.form.otherParent') }}</label>
         <select id="other" v-model="form.otherParentId">
-          <option value="">{{ t('person.form.onlyParent', { name: relative.name }) }}</option>
-          <option v-for="p in partners" :key="p.id" :value="p.id">{{ t('person.form.bothParents', { a: relative.name, b: p.name }) }}</option>
+          <option value="">{{ t('person.form.onlyParent', { name: fullName(relative) }) }}</option>
+          <option v-for="p in partners" :key="p.id" :value="p.id">
+            {{ t('person.form.bothParents', { a: fullName(relative), b: fullName(p) }) }}
+          </option>
         </select>
       </div>
-      <p v-if="relation === 'sibling'" class="hint">{{ t('person.form.siblingHint', { name: relative.name }) }}</p>
+      <p v-if="relation === 'sibling'" class="hint">{{ t('person.form.siblingHint', { name: fullName(relative) }) }}</p>
     </form>
     <template #footer>
       <button class="btn" type="button" @click="emit('close')">{{ t('common.cancel') }}</button>
@@ -201,6 +269,42 @@ async function submit() {
 }
 .photo__remove {
   --btn-fg: var(--c-danger);
+}
+.surnames {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: end;
+  gap: 4px;
+}
+.surnames__swap {
+  margin-bottom: 20px;
+  color: var(--c-muted);
+}
+.inherit {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: -6px 0 16px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--c-primary-soft);
+  color: var(--c-primary);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+@media (max-width: 420px) {
+  .surnames {
+    grid-template-columns: 1fr auto;
+  }
+  .surnames .field:last-child {
+    grid-column: 1;
+  }
+  .surnames__swap {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+    align-self: center;
+    margin: 0;
+  }
 }
 .photo__hint {
   padding: 0;

@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseModal from '@/components/BaseModal.vue';
+import { fullName } from '@/utils/names.js';
 import { treesApi } from '@/api/index.js';
 import { errorMessage } from '@/api/http.js';
 
@@ -19,7 +20,7 @@ const error = ref('');
 const saving = ref(false);
 
 const others = computed(() =>
-  props.persons.filter((p) => p.id !== props.person.id).sort((a, b) => a.name.localeCompare(b.name, locale.value)),
+  props.persons.filter((p) => p.id !== props.person.id).sort((a, b) => fullName(a).localeCompare(fullName(b), locale.value)),
 );
 
 async function submit() {
@@ -44,12 +45,12 @@ async function submit() {
 </script>
 
 <template>
-  <BaseModal :title="t('person.link.title', { name: person.name })" @close="emit('close')">
+  <BaseModal :title="t('person.link.title', { name: fullName(person) })" @close="emit('close')">
     <form id="link-form" @submit.prevent="submit">
       <div v-if="error" class="form-error">{{ error }}</div>
-      <p class="muted">{{ t('person.link.intro', { name: person.name }) }}</p>
+      <p class="muted">{{ t('person.link.intro', { name: fullName(person) }) }}</p>
       <div class="field">
-        <span class="label">{{ person.name }}…</span>
+        <span class="label">{{ fullName(person) }}…</span>
         <div class="segmented">
           <label><input v-model="kind" type="radio" value="parentOf" /> {{ t('person.link.parentOf') }}</label>
           <label><input v-model="kind" type="radio" value="childOf" /> {{ t('person.link.childOf') }}</label>
@@ -60,7 +61,7 @@ async function submit() {
         <label for="other">{{ t('person.link.person') }}</label>
         <select id="other" v-model="otherId" required>
           <option value="" disabled>{{ t('person.link.choose') }}</option>
-          <option v-for="p in others" :key="p.id" :value="p.id">{{ p.name }}</option>
+          <option v-for="p in others" :key="p.id" :value="p.id">{{ fullName(p) }}</option>
         </select>
       </div>
     </form>

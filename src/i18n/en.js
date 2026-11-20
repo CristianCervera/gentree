@@ -52,7 +52,8 @@ export default {
     create: {
       title: 'New family tree', name: 'Tree name', namePlaceholder: 'The Smith family', description: 'Description',
       startFrom: 'Who does the tree start with?', fromMe: 'With me', fromOther: 'With someone else',
-      personName: "Person's name", personPlaceholder: 'Grandpa John',
+      personName: "Person's name", personPlaceholder: 'John',
+      aboutMeTitle: 'Your details', aboutOtherTitle: 'Person the tree starts with',
       aboutMe: 'A short description of yourself', aboutOther: 'A short description of this person',
       hint: 'You can add photos and as many relatives as you like afterwards.', submit: 'Create tree', failed: 'Could not create the tree',
     },
@@ -66,7 +67,8 @@ export default {
     confirmDeletePerson: 'Delete {name} from the tree? Their relationships will also be removed.',
     accessLost: 'You no longer have access to this tree',
     rootPerson: 'Root person', couple: 'Couple',
-    zoom: 'Zoom', zoomIn: 'Zoom in', zoomOut: 'Zoom out',
+    zoom: 'Zoom', zoomIn: 'Zoom in', zoomOut: 'Zoom out', resizeSheet: 'Resize details sheet',
+    menu: { open: 'Show details', center: 'Center in tree' },
     confirmDeletePersonTitle: 'Delete {name}?', confirmDeletePersonText: 'Their relationships with the rest of the tree will also be removed.',
   },
   person: {
@@ -82,7 +84,9 @@ export default {
       parent: 'Add a parent of {name}', child: 'Add a child of {name}', partner: 'Add a partner of {name}', sibling: 'Add a sibling of {name}',
       uploadPhoto: 'Upload photo', changePhoto: 'Change photo', removePhoto: 'Remove', photoHint: 'Optional · JPG, PNG, WEBP or GIF · max 5 MB',
       photoTooBig: 'The photo exceeds the maximum size (5 MB)',
-      name: 'Name', description: 'Short description', descriptionPlaceholder: 'Dates, birthplace, occupation, anecdotes…',
+      name: 'First name', firstSurname: 'First surname', secondSurname: 'Second surname', swapSurnames: 'Swap surnames',
+      inheritFrom: 'Surname inherited from {name}', inheritSame: 'Same surnames as {name}', inheritBoth: 'Surnames inherited from {a} and {b}',
+      description: 'Short description', descriptionPlaceholder: 'Dates, birthplace, occupation, anecdotes…',
       otherParent: 'Other parent', onlyParent: 'Only {name}', bothParents: '{a} and {b}',
       siblingHint: 'They will share the same parents as {name}.', saveChanges: 'Save changes', failed: 'Could not save',
     },
@@ -98,6 +102,16 @@ export default {
     done: 'Tree shared with {name}', revoke: 'Remove access', people: 'People with access',
   },
   treeSettings: { title: 'Tree settings', name: 'Name', description: 'Description' },
+  search: {
+    title: 'Search the tree', placeholder: 'Search by name, surnames or description',
+    noResults: 'Nobody matches “{q}”.', hint: 'Type to search among {n} people.',
+  },
+  shortcuts: {
+    title: 'Keyboard shortcuts', navigation: 'Navigation', view: 'View', editing: 'Editing', other: 'Other',
+    search: 'Search the tree', up: 'Go to parent', down: 'Go to child', sideways: 'Previous / next person in the same generation',
+    escape: 'Close details', edit: 'Edit selected person', delete: 'Delete selected person',
+    help: 'Show these shortcuts', menu: 'Actions menu for a person', rightClick: 'Right-click', or: 'or',
+  },
   users: { searchPlaceholder: 'Search by name or username…', notFound: 'No users found' },
   messages: {
     title: 'Messages', writeTo: 'Message… (name or {at}username)',

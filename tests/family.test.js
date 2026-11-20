@@ -46,5 +46,6 @@ describe('family utils', () => {
   it('calcula iniciales', () => {
     expect(initials('ana maría lópez')).toBe('AM');
     expect(initials('')).toBe('?');
+    expect(initials('Juan de la Fuente')).toBe('JF');
   });
 });

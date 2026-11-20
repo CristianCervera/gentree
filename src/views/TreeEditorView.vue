@@ -10,7 +10,11 @@ import { errorMessage } from '@/api/http.js';
 import { useToastStore } from '@/stores/toast.js';
 import { onSocket } from '@/services/socket.js';
 import { getRelatives, layoutFamily, PERSON_H, PERSON_W } from '@/utils/family.js';
+import { fullName } from '@/utils/names.js';
 import PersonNode from '@/components/tree/PersonNode.vue';
+import TreeSearch from '@/components/tree/TreeSearch.vue';
+import ShortcutsDialog from '@/components/tree/ShortcutsDialog.vue';
+import ContextMenu from '@/components/ContextMenu.vue';
 import UnionNode from '@/components/tree/UnionNode.vue';
 import PersonPanel from '@/components/tree/PersonPanel.vue';
 import PersonFormDialog from '@/components/tree/PersonFormDialog.vue';
@@ -18,7 +22,7 @@ import LinkDialog from '@/components/tree/LinkDialog.vue';
 import ShareDialog from '@/components/tree/ShareDialog.vue';
 import TreeSettingsDialog from '@/components/tree/TreeSettingsDialog.vue';
 import AppIcon from '@/components/AppIcon.vue';
-import { confirmDialog } from '@/services/confirm.js';
+import { confirmDialog, confirmState } from '@/services/confirm.js';
 
 const { t } = useI18n();
 const prefs = usePreferencesStore();
@@ -53,9 +57,162 @@ const minimapColors = computed(() =>
 const layout = computed(() => layoutFamily(persons.value, relationships.value, { rootId: tree.value?.rootPersonId }));
 const nodes = computed(() =>
   layout.value.nodes.map((n) =>
-    n.type === 'person' ? { ...n, data: { ...n.data, isSelected: n.id === selectedId.value } } : n,
+    n.type === 'person' ? { ...n, data: { ...n.data, isSelected: n.id === selectedId.value, onMenu: openPersonMenu } } : n,
   ),
 );
+
+/* ---------- Buscador, menú contextual, atajos y hoja móvil ---------- */
+const searchOpen = ref(false);
+const helpOpen = ref(false);
+const menu = ref(null); // { personId, x, y }
+const sheetLarge = ref(false);
+const inspector = ref(null);
+let ignoreClickUntil = 0;
+const personById = (id) => persons.value.find((p) => p.id === id);
+
+function onSearchSelect(id) {
+  searchOpen.value = false;
+  select(id, { center: true });
+}
+
+function openPersonMenu(personId, x, y) {
+  ignoreClickUntil = Date.now() + 700; // la pulsación larga no debe seleccionar además
+  menu.value = { personId, x, y };
+}
+
+const menuPerson = computed(() => (menu.value ? personById(menu.value.personId) : null));
+const menuItems = computed(() => {
+  const p = menuPerson.value;
+  if (!p) return [];
+  const items = [{ id: 'open', label: t('editor.menu.open'), icon: 'person' }];
+  if (!canEdit.value) return [...items, { id: 'center', label: t('editor.menu.center'), icon: 'fit' }];
+  const rel = getRelatives(p.id, persons.value, relationships.value);
+  return [
+    ...items,
+    { id: 'edit', label: t('common.edit'), icon: 'pencil' },
+    { divider: true },
+    { id: 'add:parent', label: t('person.form.parent', { name: p.name }), icon: 'parent', disabled: rel.parents.length >= 2 },
+    { id: 'add:partner', label: t('person.form.partner', { name: p.name }), icon: 'heart' },
+    { id: 'add:child', label: t('person.form.child', { name: p.name }), icon: 'child' },
+    { id: 'add:sibling', label: t('person.form.sibling', { name: p.name }), icon: 'sibling', disabled: !rel.parents.length, hint: t('person.needParent') },
+    { id: 'link', label: t('person.linkExisting'), icon: 'link' },
+    { id: 'root', label: t('person.makeRoot'), icon: 'star', disabled: p.id === tree.value.rootPersonId },
+    { divider: true },
+    { id: 'delete', label: t('person.deleteFromTree'), icon: 'trash', danger: true },
+  ];
+});
+
+function onMenuSelect(action) {
+  const id = menu.value.personId;
+  menu.value = null;
+  select(id, { center: action === 'open' || action === 'center' });
+  if (action === 'edit') personDialog.value = { person: personById(id) };
+  else if (action.startsWith('add:')) openAdd(action.slice(4), id);
+  else if (action === 'link') linkOpen.value = true;
+  else if (action === 'root') makeRoot();
+  else if (action === 'delete') deletePerson();
+}
+
+/** Mueve la selección por la familia con las flechas. */
+function navigate(key) {
+  if (!selectedId.value) {
+    const start = tree.value.rootPersonId || persons.value[0]?.id;
+    if (start) select(start, { center: true });
+    return;
+  }
+  const rel = getRelatives(selectedId.value, persons.value, relationships.value);
+  let target = null;
+  if (key === 'ArrowUp') target = rel.parents[0]?.person;
+  else if (key === 'ArrowDown') target = rel.children[0]?.person;
+  else {
+    // Izquierda/derecha: la persona más cercana en la misma generación (misma fila del dibujo)
+    const pos = (id) => layout.value.nodes.find((n) => n.id === id)?.position;
+    const me = pos(selectedId.value);
+    const row = layout.value.nodes
+      .filter((n) => n.type === 'person' && Math.abs(n.position.y - me.y) < 1 && n.id !== selectedId.value)
+      .filter((n) => (key === 'ArrowLeft' ? n.position.x < me.x : n.position.x > me.x))
+      .sort((a, b) => Math.abs(a.position.x - me.x) - Math.abs(b.position.x - me.x));
+    target = row[0] && personById(row[0].id);
+  }
+  if (target) select(target.id, { center: true });
+}
+
+const anyDialogOpen = () =>
+  Boolean(personDialog.value || linkOpen.value || shareOpen.value || settingsOpen.value || helpOpen.value || confirmState.open);
+
+function onKeydown(e) {
+  if (e.defaultPrevented || !tree.value || anyDialogOpen()) return;
+  const typing = e.target.closest?.('input, textarea, select, [contenteditable="true"]');
+  const mod = e.metaKey || e.ctrlKey;
+  if (mod && e.key.toLowerCase() === 'f') {
+    e.preventDefault();
+    searchOpen.value = true;
+    return;
+  }
+  if (typing || mod || e.altKey || menu.value) return;
+  if (searchOpen.value) return;
+  const sel = selected.value;
+  const actions = {
+    '/': () => (searchOpen.value = true),
+    '?': () => (helpOpen.value = true),
+    Escape: () => (selectedId.value = null),
+    '+': zoomIn,
+    '=': zoomIn,
+    '-': zoomOut,
+    0: () => fitAll(),
+    ArrowUp: () => navigate('ArrowUp'),
+    ArrowDown: () => navigate('ArrowDown'),
+    ArrowLeft: () => navigate('ArrowLeft'),
+    ArrowRight: () => navigate('ArrowRight'),
+  };
+  if (canEdit.value) {
+    Object.assign(actions, {
+      n: () => (personDialog.value = {}),
+      e: () => sel && (personDialog.value = { person: sel }),
+      r: () => sel && sel.id !== tree.value.rootPersonId && makeRoot(),
+      l: () => sel && (linkOpen.value = true),
+      Delete: () => sel && deletePerson(),
+      Backspace: () => sel && deletePerson(),
+    });
+  }
+  const run = actions[e.key] || actions[e.key.toLowerCase()];
+  if (run) {
+    e.preventDefault();
+    run();
+  }
+}
+window.addEventListener('keydown', onKeydown);
+
+/** Arrastre de la hoja de la ficha en móvil: subir = grande, bajar = mediana o cerrar. */
+function onSheetDrag(e) {
+  const el = inspector.value?.$el;
+  if (!el || !isNarrow()) return;
+  const startY = e.clientY;
+  const startT = performance.now();
+  let dy = 0;
+  el.style.transition = 'none';
+  const move = (ev) => {
+    dy = ev.clientY - startY;
+    el.style.transform = `translateY(${dy > 0 ? dy : dy * 0.3}px)`;
+  };
+  const up = () => {
+    window.removeEventListener('pointermove', move);
+    window.removeEventListener('pointerup', up);
+    window.removeEventListener('pointercancel', up);
+    el.style.transition = '';
+    el.style.transform = '';
+    const fast = Math.abs(dy) / (performance.now() - startT) > 0.6;
+    if (dy < -40 || (fast && dy < 0)) sheetLarge.value = true;
+    else if (dy > 110 || (fast && dy > 0)) {
+      if (sheetLarge.value) sheetLarge.value = false;
+      else selectedId.value = null;
+    }
+  };
+  window.addEventListener('pointermove', move);
+  window.addEventListener('pointerup', up);
+  window.addEventListener('pointercancel', up);
+}
+watch(selectedId, (id) => !id && (sheetLarge.value = false));
 
 async function load({ silent = false } = {}) {
   if (!silent) loading.value = true;
@@ -127,16 +284,22 @@ function select(id, { center = false } = {}) {
 }
 
 function onNodeClick({ node }) {
+  if (Date.now() < ignoreClickUntil) return;
   // Centramos la persona para que no quede debajo de la ficha
   if (node.type === 'person') select(node.id, { center: true });
 }
 
 /* ---------- Acciones ---------- */
 
-function openAdd(relation) {
-  const relative = selected.value;
-  const partners = getRelatives(relative.id, persons.value, relationships.value).partners.map((r) => r.person);
-  personDialog.value = { relation, relative, partners };
+function openAdd(relation, personId = selectedId.value) {
+  const relative = personById(personId);
+  const rel = getRelatives(relative.id, persons.value, relationships.value);
+  personDialog.value = {
+    relation,
+    relative,
+    partners: rel.partners.map((r) => r.person),
+    parents: rel.parents.map((r) => r.person),
+  };
 }
 
 async function onPersonSaved(person) {
@@ -144,7 +307,7 @@ async function onPersonSaved(person) {
   personDialog.value = null;
   await load({ silent: true });
   if (isNew) {
-    toast.success(t('editor.added', { name: person.name }));
+    toast.success(t('editor.added', { name: fullName(person) }));
     await nextTick();
     select(person.id, { center: true });
   }
@@ -177,7 +340,7 @@ async function makeRoot() {
 async function deletePerson() {
   const p = selected.value;
   const ok = await confirmDialog({
-    title: t('editor.confirmDeletePersonTitle', { name: p.name }),
+    title: t('editor.confirmDeletePersonTitle', { name: fullName(p) }),
     message: t('editor.confirmDeletePersonText'),
     confirmLabel: t('common.delete'),
     destructive: true,
@@ -187,7 +350,7 @@ async function deletePerson() {
     await treesApi.removePerson(treeId.value, p.id);
     selectedId.value = null;
     await load({ silent: true });
-    toast.success(t('editor.removed', { name: p.name }));
+    toast.success(t('editor.removed', { name: fullName(p) }));
   } catch (e) {
     toast.error(errorMessage(e));
   }
@@ -219,6 +382,7 @@ const offs = [
 onBeforeUnmount(() => {
   offs.forEach((off) => off());
   clearTimeout(hintTimer);
+  window.removeEventListener('keydown', onKeydown);
 });
 
 watch(
@@ -310,6 +474,12 @@ watch(
           </p>
         </div>
         <div class="navbar__actions">
+          <button class="icon-btn" :title="`${t('search.title')} (/)`" :aria-label="t('search.title')" data-action="search" @click="searchOpen = !searchOpen">
+            <AppIcon name="search" :size="21" />
+          </button>
+          <button class="icon-btn hide-touch" :title="`${t('shortcuts.title')} (?)`" :aria-label="t('shortcuts.title')" @click="helpOpen = true">
+            <AppIcon name="keyboard" :size="22" />
+          </button>
           <button v-if="canEdit" class="icon-btn" data-action="add" :title="t('person.form.addTitle')" :aria-label="t('person.form.addTitle')" @click="personDialog = {}">
             <AppIcon name="plus" :size="22" :stroke="2.1" />
           </button>
@@ -322,11 +492,17 @@ watch(
         </div>
       </header>
 
+      <Transition name="pop">
+        <TreeSearch v-if="searchOpen" class="search-pop" :persons="persons" @select="onSearchSelect" @close="searchOpen = false" />
+      </Transition>
+
       <Transition name="inspector">
         <PersonPanel
           v-if="selected"
           :key="selected.id"
+          ref="inspector"
           class="inspector"
+          :class="{ 'inspector--large': sheetLarge }"
           :person="selected"
           :persons="persons"
           :relationships="relationships"
@@ -340,8 +516,21 @@ watch(
           @unlink="unlink"
           @make-root="makeRoot"
           @delete="deletePerson"
+          @drag-start="onSheetDrag"
+          @toggle-size="sheetLarge = !sheetLarge"
         />
       </Transition>
+
+      <ContextMenu
+        v-if="menu && menuPerson"
+        :x="menu.x"
+        :y="menu.y"
+        :title="fullName(menuPerson)"
+        :items="menuItems"
+        @select="onMenuSelect"
+        @close="menu = null"
+      />
+      <ShortcutsDialog v-if="helpOpen" :can-edit="canEdit" @close="helpOpen = false" />
 
       <PersonFormDialog
         v-if="personDialog"
@@ -350,6 +539,7 @@ watch(
         :relation="personDialog.relation"
         :relative="personDialog.relative"
         :partners="personDialog.partners"
+        :parents="personDialog.parents"
         @close="personDialog = null"
         @saved="onPersonSaved"
       />
@@ -553,6 +743,30 @@ watch(
 .hint-short {
   display: none;
 }
+.search-pop {
+  position: absolute;
+  z-index: 15;
+  top: calc(64px + var(--safe-top));
+  right: 12px;
+}
+.pop-enter-active,
+.pop-leave-active {
+  transition: opacity 0.18s, transform 0.25s var(--ease);
+  transform-origin: top right;
+}
+.pop-enter-from,
+.pop-leave-to {
+  opacity: 0;
+  transform: scale(0.96) translateY(-6px);
+}
+.inspector {
+  transition: height 0.35s var(--ease);
+}
+@media (pointer: coarse) {
+  .hide-touch {
+    display: none;
+  }
+}
 .fade-enter-active,
 .fade-leave-active {
   transition: opacity 0.2s;
@@ -571,7 +785,12 @@ watch(
     display: none;
   }
   .navbar__title {
-    max-width: 52vw;
+    max-width: 44vw;
+  }
+  .search-pop {
+    left: 12px;
+    right: 12px;
+    width: auto;
   }
   .minimap {
     display: none;
@@ -605,6 +824,9 @@ watch(
     width: auto;
     height: 58%;
     border-radius: 14px 14px 0 0;
+  }
+  .inspector--large {
+    height: calc(100% - 52px - var(--safe-top));
     border-width: 1px 0 0;
     padding-bottom: var(--safe-bottom);
   }

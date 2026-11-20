@@ -107,11 +107,14 @@ export function getRelatives(personId, persons, relationships) {
   return { parents: clean(parents), partners: clean(partners), children: clean(children), siblings: clean(siblings) };
 }
 
+const PARTICLES = new Set(['de', 'del', 'la', 'las', 'los', 'y', 'van', 'von', 'da', 'di']);
+
+/** Iniciales de un nombre completo, sin contar partículas ("Juan de la Fuente" → JF). */
 export function initials(name = '') {
   return (
     name
       .split(/\s+/)
-      .filter(Boolean)
+      .filter((w) => w && !PARTICLES.has(w.toLowerCase()))
       .slice(0, 2)
       .map((w) => w[0].toUpperCase())
       .join('') || '?'

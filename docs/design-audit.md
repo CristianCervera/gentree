@@ -92,9 +92,14 @@ Auditoría de la interfaz según los principios de las **Human Interface Guideli
 **Acceso (oscuro)**
 ![Acceso](design/acceso-oscuro.png)
 
-## 5. Siguientes pasos recomendados
+## 5. Mejoras implementadas tras la auditoría
 
-- Gesto de arrastre para expandir/cerrar la hoja de la ficha en móvil (detents media/grande).
-- Menús contextuales (clic derecho / pulsación larga) sobre las personas del árbol.
-- Atajos de teclado en escritorio (⌘N nueva persona, ⌘F buscar en el árbol, Supr para eliminar con confirmación).
-- Buscador de personas dentro del árbol para árboles grandes.
+| Propuesta | Implementación |
+|---|---|
+| Hoja de la ficha arrastrable en móvil | La ficha tiene dos tamaños (mediano y grande). Se arrastra desde el tirador: hacia arriba la agranda, hacia abajo la reduce o la cierra; también responde a gestos rápidos. Un toque en el tirador alterna el tamaño. |
+| Menús contextuales | Clic derecho (escritorio) o pulsación larga (táctil, con vibración breve) sobre una persona: ver ficha, editar, añadir progenitor/pareja/hijo/hermano, relacionar, hacer raíz y eliminar. En móvil se muestra como hoja de acciones. Navegable con flechas y Esc. |
+| Atajos de teclado | `⌘/Ctrl F` o `/` buscar · flechas para moverse por la familia (↑ progenitor, ↓ hijo, ← → misma generación) · `N` nueva persona · `E` editar · `R` hacer raíz · `L` relacionar · `Supr`/`⌫` eliminar (con confirmación) · `+` `−` `0` zoom · `Esc` cerrar · `?` ayuda. Se desactivan mientras se escribe o hay un diálogo abierto. |
+| Buscador en el árbol | Botón de lupa en la barra del editor. Busca por nombre, apellidos y descripción sin distinguir tildes ni mayúsculas, se maneja con teclado y centra a la persona elegida. |
+
+Además, cada persona tiene ahora **nombre, primer apellido y segundo apellido**, con herencia automática
+al crear familiares (ver el README).
