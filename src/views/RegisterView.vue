@@ -78,6 +78,9 @@ async function google(credential) {
     <p class="switch muted">
       {{ t('auth.haveAccount') }} <RouterLink :to="{ name: 'login', query: route.query }">{{ t('auth.signIn') }}</RouterLink>
     </p>
+    <p class="legal-links muted">
+      <RouterLink to="/privacy">{{ t('auth.privacy') }}</RouterLink> · <RouterLink to="/terms">{{ t('auth.terms') }}</RouterLink>
+    </p>
   </AuthLayout>
 </template>
 
@@ -85,5 +88,9 @@ async function google(credential) {
 .switch {
   margin-top: 24px;
   text-align: center;
+}
+.legal-links {
+  text-align: center;
+  font-size: 0.82rem;
 }
 </style>
