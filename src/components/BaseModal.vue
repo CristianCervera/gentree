@@ -13,7 +13,11 @@ const { t } = useI18n();
 const sheet = ref(null);
 let lastFocus = null;
 
-const onKey = (e) => e.key === 'Escape' && emit('close');
+const onKey = (e) => {
+  if (e.key !== 'Escape' || e.defaultPrevented) return;
+  e.preventDefault(); // que la misma tecla no la procese también la vista de debajo
+  emit('close');
+};
 onMounted(async () => {
   lastFocus = document.activeElement;
   document.addEventListener('keydown', onKey);

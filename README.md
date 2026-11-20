@@ -11,6 +11,13 @@ La API vive en el repositorio [`gentree-back`](https://github.com/CristianCerver
 - **Personas como nodos**: nombre (obligatorio), breve descripción y foto opcional.
   Desde la ficha de una persona se añaden progenitores, parejas, hijos y hermanos en cualquier
   momento, o se relaciona con alguien que ya está en el árbol.
+- **Nombre y dos apellidos** por persona, que se **heredan** al crear familiares (se pueden cambiar):
+  - *hijo/a*: primer apellido de cada progenitor (con botón para intercambiar el orden);
+  - *hermano/a*: los mismos apellidos;
+  - *progenitor*: el apellido de la persona que todavía no aporta ningún progenitor;
+  - *pareja*: sin herencia.
+- **Buscador, menú contextual y atajos de teclado** en el editor (pulsa `?` para verlos), y ficha
+  arrastrable en móvil.
 - **Visualización automática** con [Vue Flow](https://vueflow.dev) + [dagre](https://github.com/dagrejs/dagre):
   las parejas se unen con un punto naranja del que cuelgan sus hijos; zoom, desplazamiento y minimapa.
 - **Compartir** árboles con otros usuarios en modo *solo lectura* o *puede editar*.

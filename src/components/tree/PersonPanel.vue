@@ -2,7 +2,8 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { assetUrl } from '@/api/http.js';
-import { getRelatives, initials } from '@/utils/family.js';
+import { getRelatives } from '@/utils/family.js';
+import { fullName, personInitials } from '@/utils/names.js';
 import AppIcon from '@/components/AppIcon.vue';
 import UserAvatar from '@/components/UserAvatar.vue';
 
@@ -13,7 +14,7 @@ const props = defineProps({
   isRoot: Boolean,
   canEdit: Boolean,
 });
-const emit = defineEmits(['close', 'select', 'edit', 'add', 'link', 'unlink', 'make-root', 'delete']);
+const emit = defineEmits(['close', 'select', 'edit', 'add', 'link', 'unlink', 'make-root', 'delete', 'drag-start', 'toggle-size']);
 
 const { t } = useI18n();
 const relatives = computed(() => getRelatives(props.person.id, props.persons, props.relationships));
@@ -38,18 +39,27 @@ const groups = computed(() =>
 </script>
 
 <template>
-  <aside class="panel" :aria-label="person.name">
-    <div class="panel__grabber" aria-hidden="true" />
+  <aside class="panel" :aria-label="fullName(person)">
+    <div
+      class="panel__drag"
+      role="button"
+      tabindex="-1"
+      :aria-label="t('editor.resizeSheet')"
+      @pointerdown="emit('drag-start', $event)"
+      @click="emit('toggle-size')"
+    >
+      <span class="panel__grabber" aria-hidden="true" />
+    </div>
     <button class="icon-btn icon-btn--filled icon-btn--sm panel__close" :aria-label="t('common.close')" @click="emit('close')">
       <AppIcon name="close" :size="15" :stroke="2.5" />
     </button>
 
     <header class="panel__head">
       <div class="panel__photo monogram">
-        <img v-if="photo" :src="photo" :alt="person.name" />
-        <span v-else>{{ initials(person.name) }}</span>
+        <img v-if="photo" :src="photo" :alt="fullName(person)" />
+        <span v-else>{{ personInitials(person) }}</span>
       </div>
-      <h2 class="panel__name">{{ person.name }}</h2>
+      <h2 class="panel__name">{{ fullName(person) }}</h2>
       <span v-if="isRoot" class="badge badge-accent"><AppIcon name="starFill" :size="12" />{{ t('editor.rootPerson') }}</span>
       <p class="panel__desc" :class="{ muted: !person.description }">{{ person.description || t('person.noDescription') }}</p>
     </header>
@@ -97,16 +107,16 @@ const groups = computed(() =>
         <div class="group__body" style="--sep-inset: 62px">
           <div v-for="r in g.items" :key="r.person.id" class="row-item family-row">
             <button class="family-row__main" @click="emit('select', r.person.id)">
-              <UserAvatar :name="r.person.name" :src="r.person.photoUrl" :size="34" />
+              <UserAvatar :name="fullName(r.person)" :src="r.person.photoUrl" :size="34" />
               <span class="row-item__body">
-                <span class="row-item__title">{{ r.person.name }}</span>
+                <span class="row-item__title">{{ fullName(r.person) }}</span>
                 <span v-if="r.person.description" class="row-item__subtitle">{{ r.person.description }}</span>
               </span>
             </button>
             <button
               v-if="canEdit && g.removable"
               class="icon-btn icon-btn--sm unlink"
-              :aria-label="`${t('person.unlink')}: ${r.person.name}`"
+              :aria-label="`${t('person.unlink')}: ${fullName(r.person)}`"
               :title="t('person.unlink')"
               @click="emit('unlink', r)"
             >
@@ -137,7 +147,7 @@ const groups = computed(() =>
   overscroll-behavior: contain;
   padding: 22px 16px 24px;
 }
-.panel__grabber {
+.panel__drag {
   display: none;
 }
 .panel__close {
@@ -286,13 +296,23 @@ const groups = computed(() =>
   .panel {
     padding-top: 26px;
   }
-  .panel__grabber {
-    display: block;
+  /* Zona para arrastrar la hoja (medio / grande / cerrar) */
+  .panel__drag {
     position: sticky;
-    top: -18px;
+    top: -26px;
+    z-index: 2;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    height: 30px;
+    margin: -26px -16px -4px;
+    padding-top: 8px;
+    touch-action: none;
+    cursor: grab;
+  }
+  .panel__grabber {
     width: 36px;
     height: 5px;
-    margin: -14px auto 8px;
     border-radius: 3px;
     background: var(--c-fill-2);
   }

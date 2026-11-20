@@ -1,10 +1,11 @@
 <script setup>
-import { reactive, ref } from 'vue';
+import { reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseModal from './BaseModal.vue';
 import { treesApi } from '@/api/index.js';
 import { errorMessage } from '@/api/http.js';
 import { useAuthStore } from '@/stores/auth.js';
+import { splitFullName } from '@/utils/names.js';
 
 const emit = defineEmits(['close', 'created']);
 const { t } = useI18n();
@@ -14,11 +15,20 @@ const form = reactive({
   name: '',
   description: '',
   startFrom: 'self',
-  rootName: '',
-  rootDescription: '',
+  person: { name: '', firstSurname: '', secondSurname: '', description: '' },
 });
 const error = ref('');
 const saving = ref(false);
+
+// "Desde mí" rellena nombre y apellidos a partir del nombre de la cuenta (se pueden corregir)
+watch(
+  () => form.startFrom,
+  (from) => {
+    const p = from === 'self' ? splitFullName(auth.user.displayName) : { name: '', firstSurname: '', secondSurname: '' };
+    Object.assign(form.person, p);
+  },
+  { immediate: true },
+);
 
 async function submit() {
   error.value = '';
@@ -28,12 +38,7 @@ async function submit() {
       name: form.name,
       description: form.description,
       startFrom: form.startFrom,
-      rootPerson:
-        form.startFrom === 'other'
-          ? { name: form.rootName, description: form.rootDescription }
-          : form.rootDescription
-            ? { name: auth.user.displayName, description: form.rootDescription }
-            : undefined,
+      rootPerson: { ...form.person },
     });
     emit('created', tree);
   } catch (e) {
@@ -56,31 +61,73 @@ async function submit() {
         <label for="tdesc">{{ t('trees.create.description') }} <span class="hint">({{ t('common.optional') }})</span></label>
         <textarea id="tdesc" v-model="form.description" maxlength="2000" rows="2" />
       </div>
+
       <div class="field">
         <span class="label">{{ t('trees.create.startFrom') }}</span>
         <div class="segmented">
-          <label><input v-model="form.startFrom" type="radio" value="self" /> {{ t('trees.create.fromMe') }}</label>
-          <label><input v-model="form.startFrom" type="radio" value="other" /> {{ t('trees.create.fromOther') }}</label>
+          <label><input v-model="form.startFrom" type="radio" value="self" />{{ t('trees.create.fromMe') }}</label>
+          <label><input v-model="form.startFrom" type="radio" value="other" />{{ t('trees.create.fromOther') }}</label>
         </div>
       </div>
-      <template v-if="form.startFrom === 'other'">
+
+      <div class="person" role="group" aria-labelledby="person-title">
+        <p id="person-title" class="label person__title">
+          {{ form.startFrom === 'self' ? t('trees.create.aboutMeTitle') : t('trees.create.aboutOtherTitle') }}
+        </p>
         <div class="field">
-          <label for="rname">{{ t('trees.create.personName') }}</label>
-          <input id="rname" v-model="form.rootName" required maxlength="120" :placeholder="t('trees.create.personPlaceholder')" />
+          <label for="rname">{{ t('person.form.name') }} *</label>
+          <input id="rname" v-model="form.person.name" required maxlength="120" :placeholder="t('trees.create.personPlaceholder')" />
         </div>
-      </template>
-      <div class="field">
-        <label for="rdesc">
-          {{ form.startFrom === 'self' ? t('trees.create.aboutMe') : t('trees.create.aboutOther') }}
-          <span class="hint">({{ t('common.optional') }})</span>
-        </label>
-        <textarea id="rdesc" v-model="form.rootDescription" maxlength="2000" rows="2" />
+        <div class="row-2">
+          <div class="field">
+            <label for="rs1">{{ t('person.form.firstSurname') }}</label>
+            <input id="rs1" v-model="form.person.firstSurname" maxlength="80" />
+          </div>
+          <div class="field">
+            <label for="rs2">{{ t('person.form.secondSurname') }}</label>
+            <input id="rs2" v-model="form.person.secondSurname" maxlength="80" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="rdesc">{{ t('person.form.description') }} <span class="hint">({{ t('common.optional') }})</span></label>
+          <textarea id="rdesc" v-model="form.person.description" maxlength="2000" rows="2" :placeholder="t('person.form.descriptionPlaceholder')" />
+        </div>
       </div>
       <p class="hint">{{ t('trees.create.hint') }}</p>
     </form>
     <template #footer>
       <button class="btn" type="button" @click="emit('close')">{{ t('common.cancel') }}</button>
-      <button class="btn btn-primary" type="submit" form="create-tree" :disabled="saving">{{ t('trees.create.submit') }}</button>
+      <button class="btn btn-primary" type="submit" form="create-tree" :disabled="saving || !form.name.trim() || !form.person.name.trim()">
+        {{ t('trees.create.submit') }}
+      </button>
     </template>
   </BaseModal>
 </template>
+
+<style scoped>
+.person {
+  margin: 4px 0 8px;
+  padding: 12px 14px 0;
+  border-radius: var(--radius);
+  background: var(--c-fill);
+}
+.person__title {
+  margin: 0 0 10px;
+  font-weight: 600;
+}
+.person .field input:not([type='radio']),
+.person .field textarea {
+  background: var(--c-surface);
+}
+.row-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+@media (max-width: 420px) {
+  .row-2 {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+}
+</style>

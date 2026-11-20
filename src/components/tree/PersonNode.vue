@@ -3,27 +3,60 @@ import { computed } from 'vue';
 import { Handle, Position } from '@vue-flow/core';
 import { useI18n } from 'vue-i18n';
 import { assetUrl } from '@/api/http.js';
-import { initials } from '@/utils/family.js';
+import { fullName, personInitials } from '@/utils/names.js';
 import AppIcon from '@/components/AppIcon.vue';
 
 const props = defineProps({ data: { type: Object, required: true } });
 const { t } = useI18n();
 const person = computed(() => props.data.person);
 const photo = computed(() => assetUrl(person.value.photoUrl));
+const surnames = computed(() => [person.value.firstSurname, person.value.secondSurname].filter(Boolean).join(' '));
+const full = computed(() => fullName(person.value));
+
+/* Menú contextual: clic derecho o pulsación larga (táctil) */
+const openMenu = (x, y) => props.data.onMenu?.(person.value.id, x, y);
+let timer = null;
+let start = null;
+function onPointerDown(e) {
+  if (e.pointerType !== 'touch') return;
+  start = { x: e.clientX, y: e.clientY };
+  timer = setTimeout(() => {
+    navigator.vibrate?.(10);
+    openMenu(start.x, start.y);
+    timer = null;
+  }, 480);
+}
+function onPointerMove(e) {
+  if (timer && start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 10) cancel();
+}
+function cancel() {
+  clearTimeout(timer);
+  timer = null;
+}
 </script>
 
 <template>
-  <div class="pnode" :class="{ 'pnode--root': data.isRoot, 'pnode--selected': data.isSelected }">
+  <div
+    class="pnode"
+    :class="{ 'pnode--root': data.isRoot, 'pnode--selected': data.isSelected }"
+    @contextmenu.prevent.stop="openMenu($event.clientX, $event.clientY)"
+    @pointerdown="onPointerDown"
+    @pointermove="onPointerMove"
+    @pointerup="cancel"
+    @pointercancel="cancel"
+    @pointerleave="cancel"
+  >
     <Handle type="target" :position="Position.Top" class="pnode__handle" :connectable="false" />
     <span v-if="data.isRoot" class="pnode__root" :title="t('editor.rootPerson')">
       <AppIcon name="starFill" :size="13" />
       <span class="sr-only">{{ t('editor.rootPerson') }}</span>
     </span>
     <div class="pnode__photo monogram">
-      <img v-if="photo" :src="photo" :alt="person.name" draggable="false" loading="lazy" />
-      <span v-else>{{ initials(person.name) }}</span>
+      <img v-if="photo" :src="photo" :alt="full" draggable="false" loading="lazy" />
+      <span v-else>{{ personInitials(person) }}</span>
     </div>
-    <div class="pnode__name" :title="person.name">{{ person.name }}</div>
+    <div class="pnode__name" :title="full">{{ person.name }}</div>
+    <div v-if="surnames" class="pnode__surnames" :title="full">{{ surnames }}</div>
     <div v-if="person.description" class="pnode__desc" :title="person.description">{{ person.description }}</div>
     <Handle type="source" :position="Position.Bottom" class="pnode__handle" :connectable="false" />
   </div>
@@ -32,9 +65,12 @@ const photo = computed(() => assetUrl(person.value.photoUrl));
 <style scoped>
 .pnode {
   position: relative;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
   width: 180px;
   height: 196px;
-  padding: 18px 14px 14px;
+  padding: 16px 14px 12px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -71,9 +107,9 @@ const photo = computed(() => assetUrl(person.value.photoUrl));
   color: var(--c-star);
 }
 .pnode__photo {
-  width: 92px;
-  height: 92px;
-  margin-bottom: 12px;
+  width: 88px;
+  height: 88px;
+  margin-bottom: 10px;
   border-radius: 50%;
   overflow: hidden;
   display: grid;
@@ -98,14 +134,25 @@ const photo = computed(() => assetUrl(person.value.photoUrl));
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.pnode__surnames {
+  max-width: 100%;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.25;
+  color: var(--c-text);
+  opacity: 0.8;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .pnode__desc {
   margin-top: 3px;
   font-size: 0.75rem;
   line-height: 1.35;
   color: var(--c-muted);
   display: -webkit-box;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }

@@ -52,7 +52,8 @@ export default {
     create: {
       title: 'Nuevo árbol genealógico', name: 'Nombre del árbol', namePlaceholder: 'Familia García', description: 'Descripción',
       startFrom: '¿Desde quién empieza el árbol?', fromMe: 'Desde mí', fromOther: 'Desde otra persona',
-      personName: 'Nombre de la persona', personPlaceholder: 'Abuelo Juan',
+      personName: 'Nombre de la persona', personPlaceholder: 'Juan',
+      aboutMeTitle: 'Tus datos', aboutOtherTitle: 'Persona con la que empieza',
       aboutMe: 'Breve descripción de ti', aboutOther: 'Breve descripción de esta persona',
       hint: 'Después podrás añadir fotos y tantos familiares como quieras.', submit: 'Crear árbol', failed: 'No se pudo crear el árbol',
     },
@@ -66,7 +67,8 @@ export default {
     confirmDeletePerson: '¿Eliminar a {name} del árbol? También se borrarán sus relaciones.',
     accessLost: 'Ya no tienes acceso a este árbol',
     rootPerson: 'Persona raíz', couple: 'Pareja',
-    zoom: 'Zoom', zoomIn: 'Acercar', zoomOut: 'Alejar',
+    zoom: 'Zoom', zoomIn: 'Acercar', zoomOut: 'Alejar', resizeSheet: 'Cambiar tamaño de la ficha',
+    menu: { open: 'Ver ficha', center: 'Centrar en el árbol' },
     confirmDeletePersonTitle: '¿Eliminar a {name}?', confirmDeletePersonText: 'También se borrarán sus relaciones con el resto del árbol.',
   },
   person: {
@@ -82,7 +84,9 @@ export default {
       parent: 'Añadir progenitor de {name}', child: 'Añadir hijo/a de {name}', partner: 'Añadir pareja de {name}', sibling: 'Añadir hermano/a de {name}',
       uploadPhoto: 'Subir foto', changePhoto: 'Cambiar foto', removePhoto: 'Quitar', photoHint: 'Opcional · JPG, PNG, WEBP o GIF · máx. 5 MB',
       photoTooBig: 'La foto supera el tamaño máximo (5 MB)',
-      name: 'Nombre', description: 'Breve descripción', descriptionPlaceholder: 'Fechas, lugar de nacimiento, profesión, anécdotas…',
+      name: 'Nombre', firstSurname: 'Primer apellido', secondSurname: 'Segundo apellido', swapSurnames: 'Intercambiar apellidos',
+      inheritFrom: 'Apellido heredado de {name}', inheritSame: 'Los mismos apellidos que {name}', inheritBoth: 'Apellidos heredados de {a} y {b}',
+      description: 'Breve descripción', descriptionPlaceholder: 'Fechas, lugar de nacimiento, profesión, anécdotas…',
       otherParent: 'Otro progenitor', onlyParent: 'Solo {name}', bothParents: '{a} y {b}',
       siblingHint: 'Compartirá los mismos progenitores que {name}.', saveChanges: 'Guardar cambios', failed: 'No se pudo guardar',
     },
@@ -98,6 +102,16 @@ export default {
     done: 'Árbol compartido con {name}', revoke: 'Quitar acceso', people: 'Personas con acceso',
   },
   treeSettings: { title: 'Ajustes del árbol', name: 'Nombre', description: 'Descripción' },
+  search: {
+    title: 'Buscar en el árbol', placeholder: 'Buscar por nombre, apellidos o descripción',
+    noResults: 'No hay nadie que coincida con «{q}».', hint: 'Escribe para buscar entre {n} personas.',
+  },
+  shortcuts: {
+    title: 'Atajos de teclado', navigation: 'Navegación', view: 'Vista', editing: 'Edición', other: 'Otros',
+    search: 'Buscar en el árbol', up: 'Ir al progenitor', down: 'Ir al hijo/a', sideways: 'Persona anterior / siguiente de la misma generación',
+    escape: 'Cerrar la ficha', edit: 'Editar la persona seleccionada', delete: 'Eliminar la persona seleccionada',
+    help: 'Mostrar estos atajos', menu: 'Menú de acciones de una persona', rightClick: 'Clic derecho', or: 'o',
+  },
   users: { searchPlaceholder: 'Busca por nombre o usuario…', notFound: 'No se han encontrado usuarios' },
   messages: {
     title: 'Mensajes', writeTo: 'Escribir a… (nombre o {at}usuario)',
