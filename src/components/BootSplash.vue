@@ -31,6 +31,9 @@ function logout() {
         <button class="btn btn-tinted btn-pill" @click="retry">{{ t('auth.retry') }}</button>
         <button class="btn btn-plain" @click="logout">{{ t('nav.logout') }}</button>
       </div>
+      <div class="boot__actions">
+        <a href="/status" class="btn btn-plain btn-sm">{{ t('status.link') }}</a>
+      </div>
     </div>
   </div>
 </template>

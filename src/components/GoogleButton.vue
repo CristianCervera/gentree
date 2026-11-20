@@ -70,7 +70,10 @@ watch(() => [prefs.locale, prefs.resolvedTheme], render);
     <span class="spinner" aria-hidden="true" />{{ t('auth.connecting') }}
   </p>
   <div v-else-if="unreachable" class="unreachable" role="status">
-    <span>{{ t('auth.serverUnreachable') }}</span>
+    <span>
+      {{ t('auth.serverUnreachable') }}
+      <RouterLink to="/status" class="diag">{{ t('status.link') }}</RouterLink>
+    </span>
     <button type="button" class="btn btn-sm btn-tinted btn-pill" @click="start">{{ t('auth.retry') }}</button>
   </div>
   <div v-if="available" class="google">
@@ -80,6 +83,11 @@ watch(() => [prefs.locale, prefs.resolvedTheme], render);
 </template>
 
 <style scoped>
+.diag {
+  display: block;
+  margin-top: 2px;
+  font-weight: 600;
+}
 .connecting {
   display: flex;
   align-items: center;

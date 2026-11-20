@@ -14,17 +14,20 @@ const route = useRoute();
 
 const form = reactive({ username: '', password: '' });
 const error = ref('');
+const networkError = ref(false);
 const loading = ref(false);
 
 const goNext = () => router.replace(typeof route.query.redirect === 'string' ? route.query.redirect : '/trees');
 
 async function submit() {
   error.value = '';
+  networkError.value = false;
   loading.value = true;
   try {
     await auth.login(form);
     goNext();
   } catch (e) {
+    networkError.value = !e.response;
     error.value = errorMessage(e, t('auth.loginFailed'));
   } finally {
     loading.value = false;
@@ -33,10 +36,12 @@ async function submit() {
 
 async function google(credential) {
   error.value = '';
+  networkError.value = false;
   try {
     await auth.loginWithGoogle(credential);
     goNext();
   } catch (e) {
+    networkError.value = !e.response;
     error.value = errorMessage(e, t('auth.googleFailed'));
   }
 }
@@ -45,7 +50,12 @@ async function google(credential) {
 <template>
   <AuthLayout :title="t('auth.loginTitle')" :subtitle="t('auth.loginSubtitle')">
     <form novalidate @submit.prevent="submit">
-      <div v-if="error" class="form-error" role="alert">{{ error }}</div>
+      <div v-if="error" class="form-error" role="alert">
+        <span>
+          {{ error }}
+          <RouterLink v-if="networkError" to="/status" class="diag-link">{{ t('status.link') }}</RouterLink>
+        </span>
+      </div>
       <div class="field-group">
         <label for="username" class="sr-only">{{ t('auth.usernameOrEmail') }}</label>
         <input
@@ -114,5 +124,12 @@ async function google(credential) {
 }
 .legal-links a {
   color: var(--c-muted);
+}
+.diag-link {
+  display: block;
+  margin-top: 4px;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
 }
 </style>
