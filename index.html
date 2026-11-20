@@ -30,6 +30,28 @@
   </head>
   <body>
     <div id="app"></div>
+    <!-- Si la app no llega a arrancar (versión antigua en caché, error de carga…), nunca dejamos la
+         pantalla en blanco: recargamos una vez y, si sigue fallando, mostramos un aviso. -->
+    <div id="boot-fallback" style="position:fixed;inset:0;z-index:9999;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;font:16px -apple-system,system-ui,sans-serif;background:#f5f5f7;color:#1d1d1f">
+      <img src="/favicon.svg" width="64" height="64" alt="" />
+      <p style="margin:0;max-width:320px">No se ha podido cargar GenTree. Puede que tu navegador tenga guardada una versión anterior.</p>
+      <button onclick="location.reload()" style="font:inherit;font-weight:600;padding:12px 22px;border:0;border-radius:999px;background:#0a7a50;color:#fff">Recargar</button>
+    </div>
+    <script>
+      setTimeout(function () {
+        if (window.__gentreeBooted) return;
+        try {
+          var k = 'gentree.bootReloadAt', last = Number(sessionStorage.getItem(k) || 0);
+          if (Date.now() - last > 30000) {
+            sessionStorage.setItem(k, String(Date.now()));
+            location.reload();
+            return;
+          }
+        } catch (e) {}
+        var f = document.getElementById('boot-fallback');
+        if (f) f.style.display = 'flex';
+      }, 10000);
+    </script>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>
