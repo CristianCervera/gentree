@@ -50,9 +50,9 @@ describe('edad y periodo de vida', async () => {
 describe('dato de vida en la tarjeta', async () => {
   const { lifeLabel } = await import('../src/utils/names.js');
   const today = '2026-11-21';
-  it('edad si vive, años vividos si ha fallecido', () => {
+  it('edad si vive, periodo de vida si ha fallecido', () => {
     expect(lifeLabel({ birthDate: '1990-03-12' }, today)).toEqual({ kind: 'age', n: 36 });
-    expect(lifeLabel({ birthDate: '1920-01-10', deathDate: '1998-06-02', deceased: true }, today)).toEqual({ kind: 'lived', n: 78 });
+    expect(lifeLabel({ birthDate: '1920-01-10', deathDate: '1998-06-02', deceased: true }, today)).toEqual({ kind: 'span', text: '1920 – 1998', n: 78 });
     expect(lifeLabel({ birthDate: '1920-01-10', deceased: true }, today)).toEqual({ kind: 'span', text: '1920 – ?' });
     expect(lifeLabel({ deceased: true }, today)).toEqual({ kind: 'span', text: '†' });
     expect(lifeLabel({ birthDate: '1880-01-01' }, today)).toEqual({ kind: 'span', text: '1880' }); // edad no creíble
