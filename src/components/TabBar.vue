@@ -1,16 +1,20 @@
 <script setup>
 import { useI18n } from 'vue-i18n';
+import { computed } from 'vue';
 import { useMessagesStore } from '@/stores/messages.js';
+import { useAuthStore } from '@/stores/auth.js';
 import AppIcon from './AppIcon.vue';
 
 /** Barra de pestañas inferior (móvil), con material translúcido como en iOS. */
 const { t } = useI18n();
 const messages = useMessagesStore();
-const TABS = [
+const auth = useAuthStore();
+const TABS = computed(() => [
   { to: '/trees', icon: 'tree', label: 'nav.trees' },
   { to: '/messages', icon: 'chat', label: 'nav.messages', badge: true },
+  ...(auth.isAdmin ? [{ to: '/admin', icon: 'shield', label: 'nav.admin' }] : []),
   { to: '/profile', icon: 'gear', label: 'nav.settings' },
-];
+]);
 </script>
 
 <template>

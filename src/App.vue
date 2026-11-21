@@ -49,6 +49,11 @@ const offs = [
     }
   }),
   onSocket('message:read', ({ readerId }) => messages.markReadByOther(readerId)),
+  onSocket('account:disabled', () => {
+    auth.logout();
+    toast.error(t('admin.accountDisabled'), { timeout: 10000 });
+    router.push({ name: 'login' });
+  }),
   onSocket('typing', ({ from }) => {
     messages.typingFrom = from;
     clearTimeout(typingTimer);

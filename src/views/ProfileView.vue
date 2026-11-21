@@ -9,6 +9,7 @@ import { confirmDialog } from '@/services/confirm.js';
 import UserAvatar from '@/components/UserAvatar.vue';
 import PrefsSwitcher from '@/components/PrefsSwitcher.vue';
 import AppIcon from '@/components/AppIcon.vue';
+import ChangePasswordDialog from '@/components/ChangePasswordDialog.vue';
 
 const { t } = useI18n();
 const auth = useAuthStore();
@@ -16,6 +17,7 @@ const toast = useToastStore();
 const router = useRouter();
 const displayName = ref(auth.user.displayName);
 const saving = ref(false);
+const showPassword = ref(false);
 watch(
   () => auth.user?.displayName,
   (v) => v && (displayName.value = v),
@@ -77,6 +79,19 @@ async function logout() {
     </form>
 
     <section class="group">
+      <h3 class="group__header">{{ t('password.security') }}</h3>
+      <div class="group__body" style="--sep-inset: 58px">
+        <button class="row-item row-button" @click="showPassword = true">
+          <span class="row-item__icon" style="background: #ff9f0a"><AppIcon name="lock" :size="18" :stroke="2" /></span>
+          <span class="row-item__body">
+            <span class="row-item__title">{{ auth.user.hasPassword ? t('password.change') : t('password.create') }}</span>
+          </span>
+          <AppIcon name="chevronRight" :size="16" :stroke="2.4" class="row-item__chevron" />
+        </button>
+      </div>
+    </section>
+
+    <section class="group">
       <h3 class="group__header">{{ t('prefs.title') }}</h3>
       <div class="group__body prefs-body">
         <PrefsSwitcher />
@@ -99,6 +114,8 @@ async function logout() {
         </RouterLink>
       </div>
     </section>
+
+    <ChangePasswordDialog v-if="showPassword" @close="showPassword = false" />
 
     <section class="group">
       <div class="group__body">
@@ -159,6 +176,14 @@ async function logout() {
 .name-row .spinner {
   width: 16px;
   height: 16px;
+}
+.row-button {
+  width: 100%;
+  border: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 .prefs-body {
   padding: 16px;
