@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import { Handle, Position } from '@vue-flow/core';
 import { useI18n } from 'vue-i18n';
 import { assetUrl } from '@/api/http.js';
-import { fullName, lifeSpan, personInitials } from '@/utils/names.js';
+import { fullName, lifeLabel, lifeSpan, personInitials } from '@/utils/names.js';
 import AppIcon from '@/components/AppIcon.vue';
 
 const props = defineProps({ data: { type: Object, required: true } });
@@ -13,7 +13,14 @@ const photo = computed(() => assetUrl(person.value.photoUrl));
 const surnames = computed(() => [person.value.firstSurname, person.value.secondSurname].filter(Boolean).join(' '));
 const full = computed(() => fullName(person.value));
 // Línea inferior: año de nacimiento y descripción («1990 · Arquitecta»)
-const meta = computed(() => [lifeSpan(person.value), person.value.description].filter(Boolean).join(' · '));
+// Edad si vive; años vividos si ha fallecido (con el periodo como ayuda al pasar el ratón)
+const life = computed(() => {
+  const l = lifeLabel(person.value);
+  if (!l) return null;
+  if (l.kind === 'age') return { text: t('person.age', l.n), title: '' };
+  if (l.kind === 'lived') return { text: t('person.lived', l.n), title: lifeSpan(person.value) };
+  return { text: l.text, title: '' };
+});
 
 /* Menú contextual: clic derecho o pulsación larga (táctil) */
 const openMenu = (x, y) => props.data.onMenu?.(person.value.id, x, y);
@@ -59,7 +66,8 @@ function cancel() {
     </div>
     <div class="pnode__name" :title="full">{{ person.name }}</div>
     <div v-if="surnames" class="pnode__surnames" :title="full">{{ surnames }}</div>
-    <div v-if="meta" class="pnode__desc" :title="meta">{{ meta }}</div>
+    <div v-if="life" class="pnode__life" :class="{ 'pnode__life--dead': person.deceased }" :title="life.title">{{ life.text }}</div>
+    <div v-if="person.description" class="pnode__desc" :title="person.description">{{ person.description }}</div>
     <Handle type="source" :position="Position.Bottom" class="pnode__handle" :connectable="false" />
   </div>
 </template>
@@ -146,6 +154,21 @@ function cancel() {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.pnode__life {
+  margin-top: 4px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--c-primary-soft);
+  color: var(--c-primary);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.pnode__life--dead {
+  background: var(--c-fill);
+  color: var(--c-muted);
 }
 .pnode__desc {
   margin-top: 3px;

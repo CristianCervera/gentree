@@ -79,6 +79,7 @@ export default {
     diedOn: 'Died {date}',
     diedAged: 'aged {n}',
     age: '{n} year old | {n} years old',
+    lived: 'Lived {n} year | Lived {n} years',
     deceased: 'Deceased', makeRoot: 'Make root', addRelative: 'Add relative',
     addParent: 'Parent', addPartner: 'Partner', addChild: 'Child', addSibling: 'Sibling',
     needParent: 'Add a parent first', linkExisting: 'Link to someone in the tree',
