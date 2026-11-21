@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import { Handle, Position } from '@vue-flow/core';
 import { useI18n } from 'vue-i18n';
 import { assetUrl } from '@/api/http.js';
-import { birthYear, fullName, personInitials } from '@/utils/names.js';
+import { fullName, lifeSpan, personInitials } from '@/utils/names.js';
 import AppIcon from '@/components/AppIcon.vue';
 
 const props = defineProps({ data: { type: Object, required: true } });
@@ -13,7 +13,7 @@ const photo = computed(() => assetUrl(person.value.photoUrl));
 const surnames = computed(() => [person.value.firstSurname, person.value.secondSurname].filter(Boolean).join(' '));
 const full = computed(() => fullName(person.value));
 // Línea inferior: año de nacimiento y descripción («1990 · Arquitecta»)
-const meta = computed(() => [birthYear(person.value), person.value.description].filter(Boolean).join(' · '));
+const meta = computed(() => [lifeSpan(person.value), person.value.description].filter(Boolean).join(' · '));
 
 /* Menú contextual: clic derecho o pulsación larga (táctil) */
 const openMenu = (x, y) => props.data.onMenu?.(person.value.id, x, y);
@@ -40,7 +40,7 @@ function cancel() {
 <template>
   <div
     class="pnode"
-    :class="{ 'pnode--root': data.isRoot, 'pnode--selected': data.isSelected }"
+    :class="{ 'pnode--root': data.isRoot, 'pnode--selected': data.isSelected, 'pnode--deceased': person.deceased }"
     @contextmenu.prevent.stop="openMenu($event.clientX, $event.clientY)"
     @pointerdown="onPointerDown"
     @pointermove="onPointerMove"
@@ -157,6 +157,9 @@ function cancel() {
   line-clamp: 1;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+.pnode--deceased .pnode__photo img {
+  filter: grayscale(0.85);
 }
 .pnode__handle {
   opacity: 0;

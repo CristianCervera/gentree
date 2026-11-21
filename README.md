@@ -11,7 +11,8 @@ La API vive en el repositorio [`gentree-back`](https://github.com/CristianCerver
 - **Personas como nodos**: nombre (obligatorio), breve descripción y foto opcional.
   Desde la ficha de una persona se añaden progenitores, parejas, hijos y hermanos en cualquier
   momento, o se relaciona con alguien que ya está en el árbol.
-- **Nombre, dos apellidos, sexo y fecha de nacimiento** por persona (sexo y fecha opcionales).
+- **Nombre, dos apellidos, sexo, fecha de nacimiento y fallecimiento** por persona (todo opcional salvo el nombre).
+  La ficha muestra la edad actual o la edad al fallecer, y las tarjetas el periodo de vida («1920 – 1998»).
   Los apellidos se **heredan** al crear familiares siguiendo la norma española (se pueden cambiar):
   - *hijo/a*: primer apellido de cada progenitor, primero el del padre si se conoce el sexo
     (con botón para intercambiar el orden);

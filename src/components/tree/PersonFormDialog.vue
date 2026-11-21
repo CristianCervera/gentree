@@ -25,6 +25,8 @@ const form = reactive({
   secondSurname: props.person?.secondSurname || '',
   sex: props.person?.sex || '',
   birthDate: props.person?.birthDate || '',
+  deceased: Boolean(props.person?.deceased),
+  deathDate: props.person?.deathDate || '',
   description: props.person?.description || '',
   otherParentId: props.relation === 'child' && props.partners.length === 1 ? props.partners[0].id : '',
 });
@@ -128,6 +130,8 @@ async function submit() {
       secondSurname: form.secondSurname,
       sex: form.sex,
       birthDate: form.birthDate,
+      deceased: form.deceased,
+      deathDate: form.deceased ? form.deathDate : '',
       description: form.description,
       photo: photoFile.value,
     };
@@ -213,7 +217,15 @@ async function submit() {
       </div>
       <div class="field">
         <label for="pbirth">{{ t('person.form.birthDate') }}</label>
-        <input id="pbirth" v-model="form.birthDate" type="date" :max="today" min="1000-01-01" />
+        <input id="pbirth" v-model="form.birthDate" type="date" :max="form.deathDate || today" min="1000-01-01" />
+      </div>
+      <label class="switch-row">
+        <span>{{ t('person.form.deceased') }}</span>
+        <input v-model="form.deceased" type="checkbox" role="switch" class="switch" />
+      </label>
+      <div v-if="form.deceased" class="field">
+        <label for="pdeath">{{ t('person.form.deathDate') }} <span class="hint">({{ t('common.optional') }})</span></label>
+        <input id="pdeath" v-model="form.deathDate" type="date" :min="form.birthDate || '1000-01-01'" :max="today" />
       </div>
       <div class="field">
         <label for="pdesc">{{ t('person.form.description') }}</label>
