@@ -15,7 +15,7 @@ import PersonNode from '@/components/tree/PersonNode.vue';
 import TreeSearch from '@/components/tree/TreeSearch.vue';
 import ShortcutsDialog from '@/components/tree/ShortcutsDialog.vue';
 import ContextMenu from '@/components/ContextMenu.vue';
-import UnionNode from '@/components/tree/UnionNode.vue';
+import FamilyEdge from '@/components/tree/FamilyEdge.vue';
 import PersonPanel from '@/components/tree/PersonPanel.vue';
 import PersonFormDialog from '@/components/tree/PersonFormDialog.vue';
 import LinkDialog from '@/components/tree/LinkDialog.vue';
@@ -424,7 +424,7 @@ watch(
           @pane-click="selectedId = null"
         >
           <template #node-person="props"><PersonNode :data="props.data" /></template>
-          <template #node-union="props"><UnionNode :data="props.data" /></template>
+          <template #edge-family="props"><FamilyEdge :data="props.data" /></template>
           <MiniMap
             pannable
             zoomable
@@ -839,17 +839,8 @@ watch(
 </style>
 
 <style>
-/* Aristas del árbol (Vue Flow) */
-.vue-flow__edge.edge-parent .vue-flow__edge-path {
-  stroke: var(--c-edge);
-  stroke-width: 2;
-}
-.vue-flow__edge.edge-couple .vue-flow__edge-path {
-  stroke: var(--c-couple);
-  stroke-width: 2.5;
-}
-.vue-flow__node-person,
-.vue-flow__node-union {
+/* Personas del árbol (Vue Flow); las líneas las dibuja FamilyEdge */
+.vue-flow__node-person {
   background: transparent;
   border: none;
   padding: 0;
