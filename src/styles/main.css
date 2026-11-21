@@ -398,6 +398,12 @@ select.input {
   cursor: pointer;
   transition: background-color 0.2s, box-shadow 0.2s;
 }
+.segmented--fit label {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+  padding: 4px 8px;
+}
 .segmented label input {
   position: absolute;
   opacity: 0;

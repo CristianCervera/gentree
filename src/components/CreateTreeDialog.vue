@@ -15,8 +15,15 @@ const form = reactive({
   name: '',
   description: '',
   startFrom: 'self',
-  person: { name: '', firstSurname: '', secondSurname: '', description: '' },
+  person: { name: '', firstSurname: '', secondSurname: '', sex: '', birthDate: '', description: '' },
 });
+const SEXES = [
+  { value: '', label: 'person.sex.unknown' },
+  { value: 'female', label: 'person.sex.female' },
+  { value: 'male', label: 'person.sex.male' },
+  { value: 'other', label: 'person.sex.other' },
+];
+const today = new Date().toISOString().slice(0, 10);
 const error = ref('');
 const saving = ref(false);
 
@@ -25,7 +32,7 @@ watch(
   () => form.startFrom,
   (from) => {
     const p = from === 'self' ? splitFullName(auth.user.displayName) : { name: '', firstSurname: '', secondSurname: '' };
-    Object.assign(form.person, p);
+    Object.assign(form.person, p, { sex: '', birthDate: '' });
   },
   { immediate: true },
 );
@@ -89,6 +96,18 @@ async function submit() {
           </div>
         </div>
         <div class="field">
+          <span id="rsex-label" class="label">{{ t('person.form.sex') }}</span>
+          <div class="segmented segmented--fit" role="radiogroup" aria-labelledby="rsex-label">
+            <label v-for="s in SEXES" :key="s.value">
+              <input v-model="form.person.sex" type="radio" name="rsex" :value="s.value" />{{ t(s.label) }}
+            </label>
+          </div>
+        </div>
+        <div class="field">
+          <label for="rbirth">{{ t('person.form.birthDate') }}</label>
+          <input id="rbirth" v-model="form.person.birthDate" type="date" :max="today" min="1000-01-01" />
+        </div>
+        <div class="field">
           <label for="rdesc">{{ t('person.form.description') }} <span class="hint">({{ t('common.optional') }})</span></label>
           <textarea id="rdesc" v-model="form.person.description" maxlength="2000" rows="2" :placeholder="t('person.form.descriptionPlaceholder')" />
         </div>
@@ -114,6 +133,9 @@ async function submit() {
 .person__title {
   margin: 0 0 10px;
   font-weight: 600;
+}
+.person .segmented {
+  background: var(--c-fill-2);
 }
 .person .field input:not([type='radio']),
 .person .field textarea {

@@ -16,3 +16,15 @@ describe('names (frontend)', () => {
     expect(normalize('Lucía Gómez')).toBe('lucia gomez');
   });
 });
+
+describe('fechas', async () => {
+  const { formatDate, birthYear } = await import('../src/utils/names.js');
+  it('formatea sin desfase de zona horaria', () => {
+    expect(formatDate('1990-03-01', 'es')).toBe('1 de marzo de 1990');
+    expect(formatDate('', 'es')).toBe('');
+    expect(birthYear({ birthDate: '1990-03-01' })).toBe('1990');
+  });
+  it('herencia por sexo igual que el backend', () => {
+    expect(suggestSurnames({ relation: 'parent', relative: { firstSurname: 'A', secondSurname: 'B' }, sex: 'female' }).firstSurname).toBe('B');
+  });
+});

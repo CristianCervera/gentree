@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { assetUrl } from '@/api/http.js';
 import { getRelatives } from '@/utils/family.js';
-import { fullName, personInitials } from '@/utils/names.js';
+import { formatDate, fullName, personInitials } from '@/utils/names.js';
 import AppIcon from '@/components/AppIcon.vue';
 import UserAvatar from '@/components/UserAvatar.vue';
 
@@ -16,7 +16,7 @@ const props = defineProps({
 });
 const emit = defineEmits(['close', 'select', 'edit', 'add', 'link', 'unlink', 'make-root', 'delete', 'drag-start', 'toggle-size']);
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const relatives = computed(() => getRelatives(props.person.id, props.persons, props.relationships));
 const photo = computed(() => assetUrl(props.person.photoUrl));
 
@@ -61,6 +61,12 @@ const groups = computed(() =>
       </div>
       <h2 class="panel__name">{{ fullName(person) }}</h2>
       <span v-if="isRoot" class="badge badge-accent"><AppIcon name="starFill" :size="12" />{{ t('editor.rootPerson') }}</span>
+      <div v-if="person.sex || person.birthDate" class="panel__facts">
+        <span v-if="person.sex" class="badge">{{ t(`person.sex.${person.sex}`) }}</span>
+        <span v-if="person.birthDate" class="badge">
+          <AppIcon name="cake" :size="12" :stroke="2.2" />{{ t('person.bornOn', { date: formatDate(person.birthDate, locale) }) }}
+        </span>
+      </div>
       <p class="panel__desc" :class="{ muted: !person.description }">{{ person.description || t('person.noDescription') }}</p>
     </header>
 
@@ -185,6 +191,13 @@ const groups = computed(() =>
   margin: 0;
   font-size: 1.5rem;
   word-break: break-word;
+}
+.panel__facts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 2px;
 }
 .panel__desc {
   margin: 4px 0 0;
