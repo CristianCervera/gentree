@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import { Handle, Position } from '@vue-flow/core';
 import { useI18n } from 'vue-i18n';
 import { assetUrl } from '@/api/http.js';
-import { fullName, lifeLabel, lifeSpan, personInitials } from '@/utils/names.js';
+import { fullName, lifeLabel, personInitials } from '@/utils/names.js';
 import AppIcon from '@/components/AppIcon.vue';
 
 const props = defineProps({ data: { type: Object, required: true } });
@@ -13,13 +13,12 @@ const photo = computed(() => assetUrl(person.value.photoUrl));
 const surnames = computed(() => [person.value.firstSurname, person.value.secondSurname].filter(Boolean).join(' '));
 const full = computed(() => fullName(person.value));
 // Línea inferior: año de nacimiento y descripción («1990 · Arquitecta»)
-// Edad si vive; años vividos si ha fallecido (con el periodo como ayuda al pasar el ratón)
+// Edad si vive; periodo de vida («1920 – 1998») si ha fallecido, con los años vividos al pasar el ratón
 const life = computed(() => {
   const l = lifeLabel(person.value);
   if (!l) return null;
   if (l.kind === 'age') return { text: t('person.age', l.n), title: '' };
-  if (l.kind === 'lived') return { text: t('person.lived', l.n), title: lifeSpan(person.value) };
-  return { text: l.text, title: '' };
+  return { text: l.text, title: l.n !== undefined ? t('person.lived', l.n) : '' };
 });
 
 /* Menú contextual: clic derecho o pulsación larga (táctil) */
