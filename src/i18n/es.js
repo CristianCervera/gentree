@@ -79,6 +79,7 @@ export default {
     diedOn: 'Falleció el {date}',
     diedAged: 'con {n} año | con {n} años',
     age: '{n} año | {n} años',
+    lived: 'Vivió {n} año | Vivió {n} años',
     deceased: 'Fallecido/a', makeRoot: 'Hacer raíz', addRelative: 'Añadir familiar',
     addParent: 'Progenitor', addPartner: 'Pareja', addChild: 'Hijo/a', addSibling: 'Hermano/a',
     needParent: 'Añade antes un progenitor', linkExisting: 'Relacionar con alguien del árbol',

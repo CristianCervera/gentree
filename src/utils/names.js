@@ -108,3 +108,24 @@ export function lifeSpan(p) {
   if (!b && !d) return '†';
   return `${b || '?'} – ${d || '?'}`;
 }
+
+/**
+ * Dato de vida para la tarjeta del árbol:
+ * - vivo con fecha de nacimiento → { kind: 'age', n } («36 años»)
+ * - fallecido con ambas fechas → { kind: 'lived', n } («Vivió 78 años»)
+ * - otros casos con algún dato → { kind: 'span', text } («1920 – ?», «†», o el año si la edad no es creíble)
+ * - sin datos → null
+ */
+export function lifeLabel(p, today = new Date().toISOString().slice(0, 10)) {
+  if (!p) return null;
+  if (p.deceased || p.deathDate) {
+    if (p.birthDate && p.deathDate) {
+      const n = ageBetween(p.birthDate, p.deathDate);
+      if (n !== null) return { kind: 'lived', n };
+    }
+    return { kind: 'span', text: lifeSpan(p) };
+  }
+  if (!p.birthDate) return null;
+  const n = ageBetween(p.birthDate, today);
+  return n !== null && n <= MAX_PLAUSIBLE_AGE ? { kind: 'age', n } : { kind: 'span', text: lifeSpan(p) };
+}
