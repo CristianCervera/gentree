@@ -23,6 +23,8 @@ const form = reactive({
   name: props.person?.name || '',
   firstSurname: props.person?.firstSurname || '',
   secondSurname: props.person?.secondSurname || '',
+  sex: props.person?.sex || '',
+  birthDate: props.person?.birthDate || '',
   description: props.person?.description || '',
   otherParentId: props.relation === 'child' && props.partners.length === 1 ? props.partners[0].id : '',
 });
@@ -31,7 +33,13 @@ const form = reactive({
 const touched = reactive({ firstSurname: false, secondSurname: false });
 const otherParent = computed(() => props.partners.find((p) => p.id === form.otherParentId) || null);
 const suggestion = computed(() =>
-  suggestSurnames({ relation: props.relation, relative: props.relative, otherParent: otherParent.value, parents: props.parents }),
+  suggestSurnames({
+    relation: props.relation,
+    relative: props.relative,
+    otherParent: otherParent.value,
+    parents: props.parents,
+    sex: form.sex || null,
+  }),
 );
 // Rellena los apellidos heredados mientras el usuario no los haya cambiado a mano
 watch(
@@ -62,6 +70,13 @@ function swapSurnames() {
   [form.firstSurname, form.secondSurname] = [form.secondSurname, form.firstSurname];
   touched.firstSurname = touched.secondSurname = true;
 }
+const SEXES = [
+  { value: '', label: 'person.sex.unknown' },
+  { value: 'female', label: 'person.sex.female' },
+  { value: 'male', label: 'person.sex.male' },
+  { value: 'other', label: 'person.sex.other' },
+];
+const today = new Date().toISOString().slice(0, 10);
 const photoFile = ref(null);
 const removePhoto = ref(false);
 const preview = ref(null);
@@ -111,6 +126,8 @@ async function submit() {
       name: form.name,
       firstSurname: form.firstSurname,
       secondSurname: form.secondSurname,
+      sex: form.sex,
+      birthDate: form.birthDate,
       description: form.description,
       photo: photoFile.value,
     };
@@ -186,6 +203,18 @@ async function submit() {
         </div>
       </div>
       <p v-if="inheritHint" class="inherit"><AppIcon name="tree" :size="14" :stroke="2" />{{ inheritHint }}</p>
+      <div class="field">
+        <span id="psex-label" class="label">{{ t('person.form.sex') }}</span>
+        <div class="segmented segmented--fit" role="radiogroup" aria-labelledby="psex-label">
+          <label v-for="s in SEXES" :key="s.value">
+            <input v-model="form.sex" type="radio" name="psex" :value="s.value" />{{ t(s.label) }}
+          </label>
+        </div>
+      </div>
+      <div class="field">
+        <label for="pbirth">{{ t('person.form.birthDate') }}</label>
+        <input id="pbirth" v-model="form.birthDate" type="date" :max="today" min="1000-01-01" />
+      </div>
       <div class="field">
         <label for="pdesc">{{ t('person.form.description') }}</label>
         <textarea

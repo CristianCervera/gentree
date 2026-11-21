@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import { Handle, Position } from '@vue-flow/core';
 import { useI18n } from 'vue-i18n';
 import { assetUrl } from '@/api/http.js';
-import { fullName, personInitials } from '@/utils/names.js';
+import { birthYear, fullName, personInitials } from '@/utils/names.js';
 import AppIcon from '@/components/AppIcon.vue';
 
 const props = defineProps({ data: { type: Object, required: true } });
@@ -12,6 +12,8 @@ const person = computed(() => props.data.person);
 const photo = computed(() => assetUrl(person.value.photoUrl));
 const surnames = computed(() => [person.value.firstSurname, person.value.secondSurname].filter(Boolean).join(' '));
 const full = computed(() => fullName(person.value));
+// Línea inferior: año de nacimiento y descripción («1990 · Arquitecta»)
+const meta = computed(() => [birthYear(person.value), person.value.description].filter(Boolean).join(' · '));
 
 /* Menú contextual: clic derecho o pulsación larga (táctil) */
 const openMenu = (x, y) => props.data.onMenu?.(person.value.id, x, y);
@@ -57,7 +59,7 @@ function cancel() {
     </div>
     <div class="pnode__name" :title="full">{{ person.name }}</div>
     <div v-if="surnames" class="pnode__surnames" :title="full">{{ surnames }}</div>
-    <div v-if="person.description" class="pnode__desc" :title="person.description">{{ person.description }}</div>
+    <div v-if="meta" class="pnode__desc" :title="meta">{{ meta }}</div>
     <Handle type="source" :position="Position.Bottom" class="pnode__handle" :connectable="false" />
   </div>
 </template>
