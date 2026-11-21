@@ -2,7 +2,6 @@ import dagre from '@dagrejs/dagre';
 
 export const PERSON_W = 180;
 export const PERSON_H = 196;
-export const UNION_SIZE = 12;
 
 /**
  * Agrupa las relaciones en "uniones familiares": un conjunto de progenitores
@@ -36,7 +35,7 @@ export function buildUnions(persons, relationships) {
 }
 
 // Separaciones del dibujo (px)
-const COUPLE_GAP = 24; // entre miembros de una pareja
+const COUPLE_GAP = 40; // entre miembros de una pareja (deja ver el trazo que los une)
 const GROUP_GAP = 56; // entre parejas/personas de una misma generación
 const CLUSTER_GAP = 72; // extra entre familias distintas (grupos de hermanos)
 const RANK_GAP = 96; // entre generaciones (espacio para las líneas)
@@ -154,36 +153,110 @@ export function layoutFamily(persons, relationships, { rootId = null } = {}) {
     }
   }
 
-  /* 4. Nodos y aristas */
-  const center = (id) => pos.get(id).x + PERSON_W / 2;
+  /* 4. Nodos y líneas */
   const nodes = persons.map((p) => ({
     id: p.id,
     type: 'person',
     position: pos.get(p.id),
     data: { person: p, isRoot: p.id === rootId },
   }));
-  const edges = [];
+  return { nodes, edges: familyEdges(unions, pos) };
+}
+
+/**
+ * Líneas del árbol al estilo genealógico clásico. Por cada unión (pareja o progenitor solo):
+ * - pareja: trazo horizontal entre las dos tarjetas, a media altura;
+ * - bajada: línea vertical desde el centro de la pareja (o desde el progenitor) hasta su
+ *   línea de reparto;
+ * - reparto: línea horizontal propia de esa familia y una bajada recta a cada hijo.
+ * Si las líneas de reparto de dos familias de la misma generación se solaparían, cada una
+ * va a una altura distinta («carriles»), para que nunca parezcan conectadas.
+ */
+function familyEdges(unions, pos) {
+  const cx = (id) => pos.get(id).x + PERSON_W / 2;
+  const top = (id) => pos.get(id).y;
+  const bottom = (id) => pos.get(id).y + PERSON_H;
+  const families = [];
+
   for (const u of unions) {
-    const couple = u.parents.length === 2;
-    const x = u.parents.reduce((sum, p) => sum + center(p), 0) / u.parents.length;
-    const y = Math.max(...u.parents.map((p) => pos.get(p).y)) + PERSON_H + RANK_GAP / 2;
-    nodes.push({
-      id: u.id,
-      type: 'union',
-      position: { x: x - UNION_SIZE / 2, y: y - UNION_SIZE / 2 },
-      data: { couple, childless: u.children.length === 0 },
-      selectable: false,
-      draggable: false,
-      focusable: false,
-    });
-    u.parents.forEach((p) =>
-      edges.push({ id: `e:${p}>${u.id}`, source: p, target: u.id, type: 'smoothstep', class: couple ? 'edge-couple' : 'edge-parent' }),
-    );
-    u.children.forEach((c) =>
-      edges.push({ id: `e:${u.id}>${c}`, source: u.id, target: c, type: 'smoothstep', class: 'edge-parent' }),
-    );
+    const ps = u.parents.filter((p) => pos.has(p)).sort((a, b) => pos.get(a).x - pos.get(b).x);
+    const kids = u.children.filter((c) => pos.has(c));
+    if (!ps.length) continue;
+    const fam = { u, couple: null, junction: null, kids };
+    if (ps.length === 2) {
+      const [l, r] = ps;
+      const sameRow = Math.abs(top(l) - top(r)) < 1;
+      const y = sameRow ? top(l) + PERSON_H / 2 : Math.max(bottom(l), bottom(r)) + 16;
+      const x1 = sameRow ? pos.get(l).x + PERSON_W : cx(l);
+      const x2 = sameRow ? pos.get(r).x : cx(r);
+      const pathD = sameRow ? `M${x1},${y} H${x2}` : `M${cx(l)},${bottom(l)} V${y} H${cx(r)} V${bottom(r)}`;
+      fam.couple = { d: pathD, cx: (x1 + x2) / 2, y };
+      fam.junction = { x: (x1 + x2) / 2, y };
+      fam.from = Math.max(bottom(l), bottom(r));
+    } else {
+      fam.junction = { x: cx(ps[0]), y: bottom(ps[0]) };
+      fam.from = bottom(ps[0]);
+    }
+    if (kids.length) {
+      const xs = kids.map(cx);
+      fam.lo = Math.min(fam.junction.x, ...xs);
+      fam.hi = Math.max(fam.junction.x, ...xs);
+      fam.to = Math.min(...kids.map(top));
+    }
+    families.push(fam);
   }
-  return { nodes, edges };
+
+  // Carriles: familias cuya bajada sale de la misma fila y cuyas líneas de reparto se solapan
+  const rows = new Map();
+  for (const f of families.filter((f) => f.kids.length)) {
+    const key = Math.round(f.from);
+    if (!rows.has(key)) rows.set(key, []);
+    rows.get(key).push(f);
+  }
+  // Dos líneas de reparto comparten altura solo si las separa al menos el ancho de dos tarjetas;
+  // si quedan más cerca, a la vista parecerían una sola línea
+  const MARGIN = PERSON_W * 2;
+  for (const row of rows.values()) {
+    row.sort((a, b) => a.lo - b.lo);
+    const laneEnds = [];
+    for (const f of row) {
+      let lane = laneEnds.findIndex((end) => end + MARGIN < f.lo);
+      if (lane === -1) lane = laneEnds.push(-Infinity) - 1;
+      laneEnds[lane] = f.hi;
+      f.lane = lane;
+    }
+    const lanes = laneEnds.length;
+    for (const f of row) {
+      const gap = f.to - f.from;
+      f.busY = f.from + (gap * (f.lane + 1)) / (lanes + 1);
+    }
+  }
+
+  const edges = [];
+  for (const f of families) {
+    const children = [];
+    if (f.kids.length) {
+      const { x: jx, y: jy } = f.junction;
+      const trunk = `M${jx},${jy} V${f.busY}`;
+      const bus = f.hi - f.lo > 0.5 ? ` M${f.lo},${f.busY} H${f.hi}` : '';
+      const drops = f.kids.map((c) => ` M${cx(c)},${f.busY} V${top(c)}`).join('');
+      children.push(trunk + bus + drops);
+    }
+    edges.push({
+      id: `family:${f.u.id}`,
+      type: 'family',
+      source: f.u.parents[0],
+      target: f.kids[0] || f.u.parents[f.u.parents.length - 1],
+      selectable: false,
+      focusable: false,
+      data: {
+        couple: f.couple?.d || null,
+        children: children[0] || null,
+        dot: f.couple && f.kids.length ? f.junction : null,
+      },
+    });
+  }
+  return edges;
 }
 
 /** Ordena los miembros de un bloque: quien tiene más parejas en el centro, el resto a los lados. */

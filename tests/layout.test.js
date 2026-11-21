@@ -74,7 +74,27 @@ describe('layoutFamily (disposición genealógica)', () => {
     const { at: a, nodes } = layout(['a', 'b', 'c', 'solo'], [par('a', 'c'), par('b', 'c')]);
     expect(adjacent(a, 'a', 'b')).toBe(true);
     expect(a.solo).toBeDefined();
-    expect(nodes.filter((n) => n.type === 'union')).toHaveLength(1);
+    expect(nodes.filter((n) => n.type !== 'person')).toHaveLength(0);
+    const { edges } = layoutFamily(['a', 'b', 'c'].map(P), [par('a', 'c'), par('b', 'c')]);
+    expect(edges).toHaveLength(1);
+    expect(edges[0]).toMatchObject({ type: 'family' });
+    expect(edges[0].data.couple).toMatch(/^M/);
+    expect(edges[0].data.children).toMatch(/^M/);
+  });
+
+  it('las líneas de reparto de familias vecinas no se solapan', () => {
+    // Dos parejas de la misma generación, cada una con hijos repartidos a lo ancho
+    const ids = ['a1', 'a2', 'b1', 'b2', 'k1', 'k2', 'k3', 'k4', 'k5', 'k6'];
+    const rs = [cpl('a1', 'a2'), cpl('b1', 'b2'), ...['k1', 'k2', 'k3'].flatMap((k) => [par('a1', k), par('a2', k)]), ...['k4', 'k5', 'k6'].flatMap((k) => [par('b1', k), par('b2', k)])];
+    const { edges } = layoutFamily(ids.map(P), rs);
+    const buses = edges.map((e) => {
+      const m = e.data.children.match(/M([\d.-]+),([\d.-]+) H([\d.-]+)/);
+      return m && { lo: +m[1], y: +m[2], hi: +m[3] };
+    }).filter(Boolean);
+    expect(buses).toHaveLength(2);
+    const [p, q] = buses;
+    const overlap = Math.min(p.hi, q.hi) - Math.max(p.lo, q.lo) > -PERSON_W * 2;
+    if (overlap) expect(p.y).not.toBe(q.y); // si se tocarían, deben ir a distinta altura
   });
 
   it('árbol vacío y de una persona', () => {
