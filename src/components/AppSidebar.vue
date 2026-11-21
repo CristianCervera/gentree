@@ -41,6 +41,10 @@ function logout() {
           {{ messages.unreadCount > 99 ? '99+' : messages.unreadCount }}
         </span>
       </RouterLink>
+      <RouterLink v-if="auth.isAdmin" to="/admin" class="nav-item">
+        <AppIcon name="shield" :size="20" />
+        <span>{{ t('nav.admin') }}</span>
+      </RouterLink>
       <RouterLink to="/profile" class="nav-item">
         <AppIcon name="gear" :size="20" />
         <span>{{ t('nav.settings') }}</span>

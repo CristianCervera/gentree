@@ -65,6 +65,8 @@ export const useAuthStore = defineStore('auth', {
   }),
   getters: {
     isAuthenticated: (s) => Boolean(s.token && s.user),
+    isAdmin: (s) => ['admin', 'superadmin'].includes(s.user?.role),
+    isSuperadmin: (s) => s.user?.role === 'superadmin',
   },
   actions: {
     /**
@@ -183,6 +185,10 @@ export const useAuthStore = defineStore('auth', {
     },
     async loginWithGoogle(credential) {
       this.setSession(await authApi.google(credential, usePreferencesStore().toJSON()));
+    },
+    async changePassword(body) {
+      const { user } = await authApi.changePassword(body);
+      this.setUser(user);
     },
     async updateProfile(data) {
       const { user } = await authApi.updateMe(data);

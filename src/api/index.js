@@ -19,6 +19,7 @@ export const authApi = {
   google: (credential, prefs = {}) => data(http.post('/auth/google', { credential, ...prefs })),
   me: () => data(http.get('/auth/me')),
   updateMe: (body) => data(http.patch('/auth/me', body)),
+  changePassword: (body) => data(http.post('/auth/password', body)),
 };
 
 export const usersApi = {
@@ -43,6 +44,18 @@ export const treesApi = {
 
   addRelationship: (id, body) => data(http.post(`/trees/${id}/relationships`, body)),
   removeRelationship: (id, relId) => http.delete(`/trees/${id}/relationships/${relId}`),
+};
+
+export const adminApi = {
+  stats: () => data(http.get('/admin/stats')),
+  users: (params) => data(http.get('/admin/users', { params })),
+  user: (id) => data(http.get(`/admin/users/${id}`)),
+  updateUser: (id, body) => data(http.patch(`/admin/users/${id}`, body)),
+  resetPassword: (id) => data(http.post(`/admin/users/${id}/reset-password`)),
+  deleteUser: (id) => http.delete(`/admin/users/${id}`),
+  trees: (params) => data(http.get('/admin/trees', { params })),
+  deleteTree: (id) => http.delete(`/admin/trees/${id}`),
+  audit: (params) => data(http.get('/admin/audit', { params })),
 };
 
 export const messagesApi = {

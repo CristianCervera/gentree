@@ -34,6 +34,7 @@
   /* Árbol */
   --c-couple: #0a7a50;
   --c-edge: #c7c7cc;
+  --c-chart: #0a7a50;
   --c-dots: rgba(60, 60, 67, 0.14);
   /* Superposiciones */
   --c-overlay: rgba(0, 0, 0, 0.32);
@@ -95,6 +96,7 @@
   --c-star: #ffb340;
   --c-couple: #30d18f;
   --c-edge: #48484a;
+  --c-chart: #21a571;
   --c-dots: rgba(235, 235, 245, 0.1);
   --c-overlay: rgba(0, 0, 0, 0.55);
   --c-toast: rgba(58, 58, 60, 0.94);
@@ -547,6 +549,10 @@ a.row-item:hover {
 .badge-accent {
   background: var(--c-accent-soft);
   color: #c46a00;
+}
+.badge-danger {
+  background: var(--c-danger-soft);
+  color: var(--c-danger);
 }
 :root[data-theme='dark'] .badge-accent {
   color: var(--c-star);

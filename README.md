@@ -37,6 +37,18 @@ La API vive en el repositorio [`gentree-back`](https://github.com/CristianCerver
   inferior y la ficha de la persona ocupa la mitad baja de la pantalla. Es una **PWA instalable**
   (manifest e iconos) y respeta las zonas seguras del notch.
 
+- **Panel de administración** (`/admin`, solo para administradores):
+  - **Resumen:** métricas clave y gráficas de registros y personas añadidas en los últimos 30 días.
+  - **Usuarios:** búsqueda y filtros por rol y estado. Desde la ficha de cada usuario se puede:
+    - cambiar su rol;
+    - desactivar o reactivar la cuenta;
+    - generar una contraseña temporal;
+    - eliminar la cuenta.
+  - **Árboles:** búsqueda; se pueden abrir en solo lectura o eliminar.
+  - **Actividad:** registro de todas las acciones de administración.
+  - El contenido de los mensajes privados nunca se muestra.
+- **Cambiar o crear contraseña** desde Ajustes (también para cuentas que solo usan Google).
+
 ## Diseño
 
 Interfaz inspirada en las Human Interface Guidelines de Apple: barra lateral (escritorio) y barra de pestañas

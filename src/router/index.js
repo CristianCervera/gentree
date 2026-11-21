@@ -12,6 +12,7 @@ const routes = [
   { path: '/privacy', alias: '/privacidad', name: 'privacy', component: () => import('@/views/LegalView.vue'), meta: { legal: 'privacy' } },
   { path: '/terms', alias: '/condiciones', name: 'terms', component: () => import('@/views/LegalView.vue'), meta: { legal: 'terms' } },
   { path: '/status', alias: '/estado', name: 'status', component: () => import('@/views/StatusView.vue') },
+  { path: '/admin/:section(users|trees|activity)?', name: 'admin', component: () => import('@/views/AdminView.vue'), meta: { auth: true, admin: true } },
   { path: '/profile', name: 'profile', component: () => import('@/views/ProfileView.vue'), meta: { auth: true } },
   { path: '/:pathMatch(.*)*', name: 'not-found', component: () => import('@/views/NotFoundView.vue') },
 ];
@@ -26,4 +27,5 @@ router.beforeEach(async (to) => {
   await auth.init();
   if (to.meta.auth && !auth.isAuthenticated) return { name: 'login', query: { redirect: to.fullPath } };
   if (to.meta.guest && auth.isAuthenticated) return { name: 'trees' };
+  if (to.meta.admin && !auth.isAdmin) return { name: 'trees' };
 });
