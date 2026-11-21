@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { assetUrl } from '@/api/http.js';
 import { getRelatives } from '@/utils/family.js';
-import { formatDate, fullName, personInitials } from '@/utils/names.js';
+import { ageBetween, formatDate, fullName, MAX_PLAUSIBLE_AGE, personInitials } from '@/utils/names.js';
 import AppIcon from '@/components/AppIcon.vue';
 import UserAvatar from '@/components/UserAvatar.vue';
 
@@ -19,6 +19,15 @@ const emit = defineEmits(['close', 'select', 'edit', 'add', 'link', 'unlink', 'm
 const { t, locale } = useI18n();
 const relatives = computed(() => getRelatives(props.person.id, props.persons, props.relationships));
 const photo = computed(() => assetUrl(props.person.photoUrl));
+
+// Edad actual (solo si sigue con vida y la edad es creíble) o edad al fallecer
+const age = computed(() => {
+  const p = props.person;
+  if (!p.birthDate) return null;
+  if (p.deceased) return p.deathDate ? ageBetween(p.birthDate, p.deathDate) : null;
+  const a = ageBetween(p.birthDate);
+  return a !== null && a <= MAX_PLAUSIBLE_AGE ? a : null;
+});
 
 const ADD = computed(() => [
   { relation: 'parent', icon: 'parent', color: '#0A84FF', disabled: relatives.value.parents.length >= 2 },
@@ -61,10 +70,18 @@ const groups = computed(() =>
       </div>
       <h2 class="panel__name">{{ fullName(person) }}</h2>
       <span v-if="isRoot" class="badge badge-accent"><AppIcon name="starFill" :size="12" />{{ t('editor.rootPerson') }}</span>
-      <div v-if="person.sex || person.birthDate" class="panel__facts">
+      <div v-if="person.sex || person.birthDate || person.deceased" class="panel__facts">
         <span v-if="person.sex" class="badge">{{ t(`person.sex.${person.sex}`) }}</span>
         <span v-if="person.birthDate" class="badge">
           <AppIcon name="cake" :size="12" :stroke="2.2" />{{ t('person.bornOn', { date: formatDate(person.birthDate, locale) }) }}
+          <template v-if="!person.deceased && age !== null"> · {{ t('person.age', age) }}</template>
+        </span>
+        <span v-if="person.deceased" class="badge badge-deceased">
+          <template v-if="person.deathDate">
+            † {{ t('person.diedOn', { date: formatDate(person.deathDate, locale) }) }}
+            <template v-if="age !== null"> {{ t('person.diedAged', age) }}</template>
+          </template>
+          <template v-else>† {{ t('person.deceased') }}</template>
         </span>
       </div>
       <p class="panel__desc" :class="{ muted: !person.description }">{{ person.description || t('person.noDescription') }}</p>
@@ -198,6 +215,10 @@ const groups = computed(() =>
   justify-content: center;
   gap: 6px;
   margin-top: 2px;
+}
+.badge-deceased {
+  background: var(--c-fill);
+  color: var(--c-text);
 }
 .panel__desc {
   margin: 4px 0 0;

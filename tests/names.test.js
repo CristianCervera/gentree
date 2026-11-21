@@ -28,3 +28,21 @@ describe('fechas', async () => {
     expect(suggestSurnames({ relation: 'parent', relative: { firstSurname: 'A', secondSurname: 'B' }, sex: 'female' }).firstSurname).toBe('B');
   });
 });
+
+describe('edad y periodo de vida', async () => {
+  const { ageBetween, lifeSpan } = await import('../src/utils/names.js');
+  it('calcula la edad teniendo en cuenta si ya ha cumplido años', () => {
+    expect(ageBetween('1990-03-12', '2026-03-11')).toBe(35);
+    expect(ageBetween('1990-03-12', '2026-03-12')).toBe(36);
+    expect(ageBetween('2000-02-29', '2001-02-28')).toBe(0);
+    expect(ageBetween('', '2026-01-01')).toBeNull();
+    expect(ageBetween('2030-01-01', '2026-01-01')).toBeNull();
+  });
+  it('periodo de vida para las tarjetas', () => {
+    expect(lifeSpan({ birthDate: '1990-01-01', deceased: false })).toBe('1990');
+    expect(lifeSpan({ birthDate: '1920-01-01', deathDate: '1998-02-02', deceased: true })).toBe('1920 – 1998');
+    expect(lifeSpan({ birthDate: '1920-01-01', deceased: true })).toBe('1920 – ?');
+    expect(lifeSpan({ deceased: true })).toBe('†');
+    expect(lifeSpan({})).toBe('');
+  });
+});

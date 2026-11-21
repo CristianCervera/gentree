@@ -19,7 +19,7 @@ const results = computed(() => {
   const terms = normalize(q.value).split(/\s+/).filter(Boolean);
   if (!terms.length) return [];
   return props.persons
-    .map((p) => ({ p, hay: normalize(`${fullName(p)} ${p.description || ''} ${p.birthDate || ''}`), name: normalize(fullName(p)) }))
+    .map((p) => ({ p, hay: normalize(`${fullName(p)} ${p.description || ''} ${p.birthDate || ''} ${p.deathDate || ''}`), name: normalize(fullName(p)) }))
     .filter((r) => terms.every((term) => r.hay.includes(term)))
     // Primero quien coincide en el nombre, luego en la descripción
     .sort((a, b) => Number(!terms.every((x) => a.name.includes(x))) - Number(!terms.every((x) => b.name.includes(x))))

@@ -83,3 +83,28 @@ export function formatDate(iso, locale = 'es') {
 }
 
 export const birthYear = (p) => (p?.birthDate ? p.birthDate.slice(0, 4) : '');
+
+/** Años cumplidos entre dos fechas AAAA-MM-DD (por defecto, hasta hoy). */
+export function ageBetween(from, to = new Date().toISOString().slice(0, 10)) {
+  if (!from || !to) return null;
+  const [y1, m1, d1] = from.split('-').map(Number);
+  const [y2, m2, d2] = to.split('-').map(Number);
+  let age = y2 - y1;
+  if (m2 < m1 || (m2 === m1 && d2 < d1)) age -= 1;
+  return age >= 0 ? age : null;
+}
+
+// Edad máxima creíble para mostrar la edad de alguien no marcado como fallecido
+export const MAX_PLAUSIBLE_AGE = 115;
+
+/**
+ * Texto corto de la vida de una persona para las tarjetas del árbol:
+ * vivo → «1990»; fallecido → «1920 – 1998», «1920 – ?», «? – 1998» o «†» si no hay fechas.
+ */
+export function lifeSpan(p) {
+  const b = p?.birthDate?.slice(0, 4) || '';
+  const d = p?.deathDate?.slice(0, 4) || '';
+  if (!p?.deceased && !d) return b;
+  if (!b && !d) return '†';
+  return `${b || '?'} – ${d || '?'}`;
+}
