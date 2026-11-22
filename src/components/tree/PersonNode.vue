@@ -48,7 +48,7 @@ function cancel() {
 <template>
   <div
     class="pnode"
-    :class="{ 'pnode--root': data.isRoot, 'pnode--selected': data.isSelected, 'pnode--deceased': person.deceased }"
+    :class="{ 'pnode--root': data.isRoot, 'pnode--selected': data.isSelected, 'pnode--deceased': person.deceased, 'pnode--dim': data.dimmed }"
     @contextmenu.prevent.stop="openMenu($event.clientX, $event.clientY)"
     @pointerdown="onPointerDown"
     @pointermove="onPointerMove"
@@ -74,6 +74,10 @@ function cancel() {
 </template>
 
 <style scoped>
+.pnode--dim {
+  opacity: 0.3;
+  transition: opacity 0.2s;
+}
 .pnode {
   position: relative;
   -webkit-touch-callout: none;

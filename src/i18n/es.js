@@ -238,4 +238,14 @@ export default {
     textSize: 'Tamaño del texto', sizes: { small: 'Pequeño', normal: 'Normal', large: 'Grande' },
     reset: 'Restablecer la apariencia',
   },
+  kinship: {
+    title: 'Parentesco', withMenu: 'Parentesco con…', person: 'Persona', with: 'Con', choose: 'Elige a alguien',
+    swap: 'Intercambiar', hint: 'Elige dos personas del árbol para ver qué parentesco tienen.',
+    sentence: '{b} es {term} de {a}', sentencePlain: '{b} es {term} de {a}',
+    self: 'Es la misma persona.', none: 'No hay parentesco entre {a} y {b} en este árbol.',
+    noneHint: 'Si son familia, quizá falta alguna relación en el árbol.',
+    bloodDegree: 'Consanguinidad de {n} grado', affinityDegree: 'Afinidad de {n} grado',
+    path: 'Camino entre las dos personas', showInTree: 'Ver en el árbol',
+    showing: 'Camino de {a} a {b}', clear: 'Quitar',
+  },
 };

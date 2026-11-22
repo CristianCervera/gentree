@@ -56,6 +56,12 @@ La API vive en el repositorio [`gentree-back`](https://github.com/CristianCerver
   (padres, hermanos, hijos, abuelos, tíos, primos…) se pregunta si cambiarlo también en ellas o solo en esa persona.
 - **Fechas de nacimiento y fallecimiento exactas o solo el año:** útil para antepasados. Con solo el año, la edad se muestra
   aproximada («~95 años») y en la ficha «Nació en 1931».
+- **Parentesco entre dos personas** (botón de la barra o «Parentesco con…» en el menú de cada persona): dice qué es una
+  de la otra en los dos sentidos («Luis es tío de Laura · Laura es sobrina de Luis»), el grado de consanguinidad o
+  afinidad y el camino que las une, que se puede resaltar en el árbol. Incluye línea directa (padres, abuelos,
+  bisabuelos…, hijos, nietos…), hermanos y medio hermanos, tíos y sobrinos (abuelos, nietos, segundos…), primos
+  (hermanos, segundos, terceros…), parejas y exparejas, y parentesco político (suegros, yernos, cuñados, padrastros,
+  hijastros, hermanastros, consuegros, «tío político»…). En español e inglés («first cousin once removed»).
 - **Mover personas en el árbol:** basta con arrastrarlas (en móvil, activando antes el modo «Mover» del panel
   de zoom, para que arrastrar siga desplazando el lienzo). Las líneas siguen a la tarjeta y la posición se guarda en
   el árbol para todos. «Volver a su sitio» (menú contextual) o «Ordenar automáticamente» deshacen los cambios.

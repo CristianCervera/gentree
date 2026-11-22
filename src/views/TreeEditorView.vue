@@ -22,6 +22,8 @@ import LinkDialog from '@/components/tree/LinkDialog.vue';
 import ShareDialog from '@/components/tree/ShareDialog.vue';
 import TreeSettingsDialog from '@/components/tree/TreeSettingsDialog.vue';
 import UnionDialog from '@/components/tree/UnionDialog.vue';
+import KinshipDialog from '@/components/tree/KinshipDialog.vue';
+import KinPathEdge from '@/components/tree/KinPathEdge.vue';
 import AppIcon from '@/components/AppIcon.vue';
 import { confirmDialog, confirmState } from '@/services/confirm.js';
 
@@ -45,6 +47,9 @@ const linkOpen = ref(false);
 const shareOpen = ref(false);
 const settingsOpen = ref(false);
 const unionDialog = ref(null); // { union, a, b }
+const kinshipDialog = ref(null); // { initialA }
+// Camino de parentesco resaltado en el árbol (ids de persona, en orden)
+const kinPath = ref([]);
 
 const treeId = computed(() => route.params.id);
 const canEdit = computed(() => tree.value && tree.value.role !== 'viewer');
@@ -121,9 +126,39 @@ async function resetLayout() {
 }
 const nodes = computed(() =>
   layout.value.nodes.map((n) =>
-    n.type === 'person' ? { ...n, data: { ...n.data, isSelected: n.id === selectedId.value, onMenu: openPersonMenu } } : n,
+    n.type === 'person'
+      ? {
+          ...n,
+          data: {
+            ...n.data,
+            isSelected: n.id === selectedId.value,
+            dimmed: kinPath.value.length > 0 && !kinPath.value.includes(n.id),
+            onMenu: openPersonMenu,
+          },
+        }
+      : n,
   ),
 );
+const edges = computed(() => {
+  const path = kinPath.value.filter((id) => layout.value.nodes.some((n) => n.id === id));
+  if (path.length < 2) return layout.value.edges;
+  const center = (id) => {
+    const p = layout.value.nodes.find((n) => n.id === id).position;
+    return `${p.x + PERSON_W / 2},${p.y + PERSON_H / 2}`;
+  };
+  const d = `M${path.map(center).join(' L')}`;
+  return [
+    ...layout.value.edges,
+    { id: 'kin-path', type: 'kinpath', source: path[0], target: path.at(-1), selectable: false, focusable: false, data: { d } },
+  ];
+});
+
+function showKinPath(path) {
+  kinshipDialog.value = null;
+  kinPath.value = path;
+  selectedId.value = null;
+  nextTick(() => flow.value?.fitView({ nodes: path, padding: 0.3, maxZoom: 1, duration: 400 }));
+}
 
 /* ---------- Buscador, menú contextual, atajos y hoja móvil ---------- */
 const searchOpen = ref(false);
@@ -148,7 +183,10 @@ const menuPerson = computed(() => (menu.value ? personById(menu.value.personId) 
 const menuItems = computed(() => {
   const p = menuPerson.value;
   if (!p) return [];
-  const items = [{ id: 'open', label: t('editor.menu.open'), icon: 'person' }];
+  const items = [
+    { id: 'open', label: t('editor.menu.open'), icon: 'person' },
+    { id: 'kinship', label: t('kinship.withMenu'), icon: 'people' },
+  ];
   if (!canEdit.value) return [...items, { id: 'center', label: t('editor.menu.center'), icon: 'fit' }];
   const rel = getRelatives(p.id, persons.value, relationships.value);
   return [
@@ -176,6 +214,7 @@ function onMenuSelect(action) {
   else if (action === 'link') linkOpen.value = true;
   else if (action === 'root') makeRoot();
   else if (action === 'unmove') resetPosition(id);
+  else if (action === 'kinship') kinshipDialog.value = { initialA: id };
   else if (action === 'delete') deletePerson();
 }
 
@@ -486,7 +525,7 @@ watch(
       <div class="canvas">
         <VueFlow
           :nodes="nodes"
-          :edges="layout.edges"
+          :edges="edges"
           :nodes-draggable="draggable"
           :node-drag-threshold="4"
           :snap-to-grid="true"
@@ -503,6 +542,7 @@ watch(
         >
           <template #node-person="props"><PersonNode :data="props.data" /></template>
           <template #edge-family="props"><FamilyEdge :data="props.data" /></template>
+          <template #edge-kinpath="props"><KinPathEdge :data="props.data" /></template>
           <MiniMap
             pannable
             zoomable
@@ -546,6 +586,12 @@ watch(
           </button>
         </div>
         <Transition name="fade">
+          <div v-if="kinPath.length" class="move-banner material" role="status">
+            <span>{{ t('kinship.showing', { a: personById(kinPath[0])?.name, b: personById(kinPath.at(-1))?.name }) }}</span>
+            <button class="btn btn-sm btn-primary btn-pill" @click="kinPath = []">{{ t('kinship.clear') }}</button>
+          </div>
+        </Transition>
+        <Transition name="fade">
           <div v-if="moveMode" class="move-banner material" role="status">
             <span>{{ t('editor.move.banner') }}</span>
             <button class="btn btn-sm btn-primary btn-pill" @click="moveMode = false">{{ t('editor.move.done') }}</button>
@@ -558,7 +604,7 @@ watch(
           <button v-if="canEdit" class="btn btn-primary btn-pill" @click="personDialog = {}">{{ t('editor.addFirst') }}</button>
         </div>
         <Transition name="fade">
-          <p v-if="persons.length && !selected && showHint && !moveMode" class="canvas__hint material">
+          <p v-if="persons.length && !selected && showHint && !moveMode && !kinPath.length" class="canvas__hint material">
             <span class="hint-long">{{ canEdit ? t('editor.hintEdit') : t('editor.hint') }}</span>
             <span class="hint-short">{{ t('editor.hint') }}</span>
           </p>
@@ -580,6 +626,15 @@ watch(
         <div class="navbar__actions">
           <button class="icon-btn" :title="`${t('search.title')} (/)`" :aria-label="t('search.title')" data-action="search" @click="searchOpen = !searchOpen">
             <AppIcon name="search" :size="21" />
+          </button>
+          <button
+            class="icon-btn"
+            data-action="kinship"
+            :title="t('kinship.title')"
+            :aria-label="t('kinship.title')"
+            @click="kinshipDialog = { initialA: selectedId || tree.rootPersonId || '' }"
+          >
+            <AppIcon name="people" :size="22" />
           </button>
           <button class="icon-btn hide-touch" :title="`${t('shortcuts.title')} (?)`" :aria-label="t('shortcuts.title')" @click="helpOpen = true">
             <AppIcon name="keyboard" :size="22" />
@@ -634,6 +689,14 @@ watch(
         :items="menuItems"
         @select="onMenuSelect"
         @close="menu = null"
+      />
+      <KinshipDialog
+        v-if="kinshipDialog"
+        :persons="persons"
+        :relationships="relationships"
+        :initial-a="kinshipDialog.initialA"
+        @close="kinshipDialog = null"
+        @show="showKinPath"
       />
       <UnionDialog
         v-if="unionDialog"
