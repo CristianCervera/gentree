@@ -802,3 +802,37 @@ html[data-canvas='grid'] .canvas {
 html[data-canvas='plain'] .canvas {
   background-image: none;
 }
+
+/* Campos obligatorios: asterisco visible, nota explicativa, resumen y error bajo cada campo */
+.req {
+  color: var(--c-danger);
+  font-weight: 700;
+  margin-left: 2px;
+}
+.required-note {
+  margin: 0 0 14px;
+  font-size: 0.8125rem;
+  color: var(--c-muted);
+}
+.missing-summary {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--c-danger-soft);
+  color: var(--c-danger);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.field-error {
+  margin: 6px 0 0;
+  font-size: 0.8125rem;
+  color: var(--c-danger);
+}
+.field--invalid input:not([type='radio']):not([type='checkbox']),
+.field--invalid select,
+.field--invalid > .segmented {
+  box-shadow: 0 0 0 2px var(--c-danger);
+}
