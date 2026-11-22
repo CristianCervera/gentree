@@ -13,17 +13,22 @@ const props = defineProps({
   relation: { type: String, default: null }, // parent | child | partner | sibling
   relative: { type: Object, default: null },
   partners: { type: Array, default: () => [] }, // parejas de `relative` (para elegir el otro progenitor)
-  parents: { type: Array, default: () => [] }, // progenitores actuales de `relative` (para heredar apellidos)
+  parents: { type: Array, default: () => [] }, // progenitores actuales de `relative` (para proponer el sexo del que falta)
 });
 const emit = defineEmits(['close', 'saved']);
 
 const { t } = useI18n();
+/** Al añadir el segundo progenitor, se propone el sexo que falta (si ya hay padre, madre, y al revés). */
+function defaultSex() {
+  if (props.relation !== 'parent' || props.parents.length !== 1) return '';
+  return { male: 'female', female: 'male' }[props.parents[0].sex] || '';
+}
 const editing = computed(() => Boolean(props.person));
 const form = reactive({
   name: props.person?.name || '',
   firstSurname: props.person?.firstSurname || '',
   secondSurname: props.person?.secondSurname || '',
-  sex: props.person?.sex || '',
+  sex: props.person?.sex || defaultSex(),
   birthDate: props.person?.birthDate || '',
   deceased: Boolean(props.person?.deceased),
   deathDate: props.person?.deathDate || '',
@@ -39,7 +44,6 @@ const suggestion = computed(() =>
     relation: props.relation,
     relative: props.relative,
     otherParent: otherParent.value,
-    parents: props.parents,
     sex: form.sex || null,
   }),
 );
@@ -62,8 +66,14 @@ const inherited = computed(
     form.secondSurname === suggestion.value.secondSurname,
 );
 const inheritHint = computed(() => {
+  const rel = props.relative && fullName(props.relative);
+  // Progenitor: el padre aporta el primer apellido y la madre el segundo
+  if (props.relation === 'parent' && !editing.value) {
+    if (!form.sex) return t('person.form.parentHint', { name: rel });
+    if (!inherited.value) return '';
+    return t(form.sex === 'male' ? 'person.form.inheritFather' : 'person.form.inheritMother', { name: rel });
+  }
   if (!inherited.value) return '';
-  const rel = fullName(props.relative);
   if (props.relation === 'child' && otherParent.value) return t('person.form.inheritBoth', { a: rel, b: fullName(otherParent.value) });
   if (props.relation === 'sibling') return t('person.form.inheritSame', { name: rel });
   return t('person.form.inheritFrom', { name: rel });
