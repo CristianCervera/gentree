@@ -336,3 +336,60 @@ describe('hermanos con fechas exactas y solo el año', () => {
     expect(order).toEqual(['b', 'd', 'c', 'a']);
   });
 });
+
+describe('familias bien separadas', () => {
+  // Dos ramas con tíos, primos y la familia política de una pareja
+  const people = {
+    juan: 1930, rosa: 1932, antonio: 1931, maria: 1933,
+    luis: 1958, pedro: 1960, elena: 1962, jose: 1965, isabel: 1959, carmen: 1961, tomas: 1960, raquel: 1966,
+    paco: 1955, pilar: 1956, lola: 1968, andres: 1967, ramon: 1955, teresa: 1957,
+    marta: 1985, pablo: 1988, lucia: 1992, carlos: 1987, laura: 1990, marcos: 1988, alvaro: 1985,
+    sergio: 1987, ana: 1990, diego: 1995, sara: 1998, javier: 1980, nuria: 1983, hugo: 1986, irene: 2000,
+  };
+  const persons = Object.entries(people).map(([id, y]) => ({ ...P(id), birthDate: String(y) }));
+  const kids = (a, b, list) => list.flatMap((k) => [par(a, k), par(b, k)]);
+  const rels = [
+    cpl('juan', 'rosa'), cpl('antonio', 'maria'), cpl('ramon', 'teresa'),
+    ...kids('juan', 'rosa', ['luis', 'pedro', 'elena', 'jose']),
+    ...kids('antonio', 'maria', ['paco', 'carmen', 'lola']),
+    ...kids('ramon', 'teresa', ['marcos', 'alvaro']),
+    cpl('luis', 'isabel'), ...kids('luis', 'isabel', ['marta', 'pablo', 'lucia']),
+    cpl('pedro', 'carmen'), ...kids('pedro', 'carmen', ['carlos', 'laura']),
+    cpl('tomas', 'elena'), ...kids('tomas', 'elena', ['sergio', 'ana']),
+    cpl('jose', 'raquel'), ...kids('jose', 'raquel', ['diego', 'sara']),
+    cpl('paco', 'pilar'), ...kids('paco', 'pilar', ['javier', 'nuria', 'hugo']),
+    cpl('lola', 'andres'), ...kids('lola', 'andres', ['irene']),
+    cpl('laura', 'marcos'),
+  ];
+  const { at } = layout(persons.map((p) => p.id), rels);
+  // layout() crea personas sin fecha; repetimos con fechas para el orden por edad
+  const dated = Object.fromEntries(layoutFamily(persons, rels).nodes.map((n) => [n.id, n.position]));
+  const families = [['marta', 'pablo', 'lucia'], ['sergio', 'ana'], ['diego', 'sara'], ['javier', 'nuria', 'hugo']];
+
+  it('cada grupo de primos está junto, sin nadie de otra familia en medio', () => {
+    const row = Object.keys(dated).filter((id) => dated[id].y === dated.marta.y).sort((a, b) => dated[a].x - dated[b].x);
+    for (const fam of families) {
+      const idx = fam.map((id) => row.indexOf(id)).sort((a, b) => a - b);
+      expect(idx.at(-1) - idx[0], fam.join()).toBe(fam.length - 1);
+    }
+    noOverlaps(at);
+  });
+
+  it('entre familias hay más espacio que entre hermanos', () => {
+    const gap = (a, b) => Math.abs(dated[b].x - dated[a].x) - PERSON_W;
+    const between = [];
+    const within = [];
+    for (const fam of families) {
+      const xs = [...fam].sort((a, b) => dated[a].x - dated[b].x);
+      for (let i = 1; i < xs.length; i++) within.push(gap(xs[i - 1], xs[i]));
+    }
+    const ends = families.map((f) => [...f].sort((a, b) => dated[a].x - dated[b].x)).sort((a, b) => dated[a[0]].x - dated[b[0]].x);
+    for (let i = 1; i < ends.length; i++) between.push(gap(ends[i - 1].at(-1), ends[i][0]));
+    expect(Math.min(...between)).toBeGreaterThan(Math.max(...within) * 2);
+  });
+
+  it('los hermanos siguen ordenados por edad', () => {
+    const order = ['luis', 'pedro', 'elena', 'jose'].sort((a, b) => dated[a].x - dated[b].x);
+    expect(order).toEqual(['luis', 'pedro', 'elena', 'jose']);
+  });
+});
