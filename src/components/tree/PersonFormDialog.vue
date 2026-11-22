@@ -14,7 +14,8 @@ const props = defineProps({
   relation: { type: String, default: null }, // parent | child | partner | sibling
   relative: { type: Object, default: null },
   partners: { type: Array, default: () => [] }, // parejas de `relative` (para elegir el otro progenitor)
-  parents: { type: Array, default: () => [] }, // progenitores actuales de `relative` (para proponer el sexo del que falta)
+  parents: { type: Array, default: () => [] },
+  hasParents: { type: Boolean, default: false }, // al editar: si la persona tiene progenitores en el árbol // progenitores actuales de `relative` (para proponer el sexo del que falta)
 });
 const emit = defineEmits(['close', 'saved']);
 
@@ -32,6 +33,7 @@ const form = reactive({
   sex: props.person?.sex || defaultSex(),
   birthDate: props.person?.birthDate || '',
   deceased: Boolean(props.person?.deceased),
+  extramarital: Boolean(props.person?.extramarital),
   deathDate: props.person?.deathDate || '',
   description: props.person?.description || '',
   otherParentId: props.relation === 'child' && props.partners.length === 1 ? props.partners[0].id : '',
@@ -91,6 +93,10 @@ const SEXES = [
   { value: 'female', label: 'person.sex.female' },
 ];
 const today = new Date().toISOString().slice(0, 10);
+// «Fuera del matrimonio» solo tiene sentido para alguien con (o a punto de tener) progenitores
+const showExtramarital = computed(() =>
+  editing.value ? props.hasParents : props.relation === 'child' || props.relation === 'sibling',
+);
 // Nombre, sexo y fecha de nacimiento son obligatorios
 const complete = computed(() => Boolean(form.name.trim() && form.sex && form.birthDate));
 const photoFile = ref(null);
@@ -146,6 +152,7 @@ async function submit() {
       birthDate: form.birthDate,
       deceased: form.deceased,
       deathDate: form.deceased ? form.deathDate : '',
+      ...(showExtramarital.value && { extramarital: form.extramarital }),
       description: form.description,
       photo: photoFile.value,
     };
@@ -257,6 +264,13 @@ async function submit() {
         />
       </div>
 
+      <label v-if="showExtramarital" class="switch-row">
+        <span>
+          {{ t('person.form.extramarital') }}
+          <small class="switch-row__hint">{{ t('person.form.extramaritalHint') }}</small>
+        </span>
+        <input v-model="form.extramarital" type="checkbox" role="switch" class="switch" />
+      </label>
       <div v-if="relation === 'child' && partners.length" class="field">
         <label for="other">{{ t('person.form.otherParent') }}</label>
         <select id="other" v-model="form.otherParentId">
@@ -282,6 +296,12 @@ async function submit() {
 </template>
 
 <style scoped>
+.switch-row__hint {
+  display: block;
+  margin-top: 2px;
+  color: var(--c-muted);
+  font-size: 0.8125rem;
+}
 .union {
   margin: 8px 0 0;
   padding: 14px 14px 2px;

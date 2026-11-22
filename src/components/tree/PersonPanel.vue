@@ -29,11 +29,21 @@ const age = computed(() => {
   return a !== null && a <= MAX_PLAUSIBLE_AGE ? a : null;
 });
 
-/** «Expareja · boda en 1985 · divorcio en 1995» */
-function unionText(u) {
+/**
+ * «Expareja · boda en 1985 · divorcio en 1995». Si una de las dos personas ha fallecido sin
+ * divorcio, el matrimonio terminó con su muerte: «Pareja · boda en 1960 · hasta 1990 (†)».
+ */
+function unionText(u, other) {
   const parts = [t(`union.${u.status || 'current'}`)];
   if (u.marriageDate) parts.push(t('union.weddingIn', { year: u.marriageDate.slice(0, 4) }));
   if (u.divorceDate) parts.push(t('union.divorceIn', { year: u.divorceDate.slice(0, 4) }));
+  if (u.status !== 'ex') {
+    const dead = [props.person, other].filter((p) => p?.deceased);
+    if (dead.length) {
+      const years = dead.map((p) => p.deathDate?.slice(0, 4)).filter(Boolean).sort();
+      parts.push(years.length ? t('union.untilDeathIn', { year: years[0] }) : t('union.untilDeath'));
+    }
+  }
   return parts.join(' · ');
 }
 
@@ -78,7 +88,7 @@ const groups = computed(() =>
       </div>
       <h2 class="panel__name">{{ fullName(person) }}</h2>
       <span v-if="isRoot" class="badge badge-accent"><AppIcon name="starFill" :size="12" />{{ t('editor.rootPerson') }}</span>
-      <div v-if="person.sex || person.birthDate || person.deceased" class="panel__facts">
+      <div v-if="person.sex || person.birthDate || person.deceased || person.extramarital" class="panel__facts">
         <span v-if="person.sex" class="badge">{{ t(`person.sex.${person.sex}`) }}</span>
         <span v-if="person.birthDate" class="badge">
           <AppIcon name="cake" :size="12" :stroke="2.2" />{{ t('person.bornOn', { date: formatDate(person.birthDate, locale) }) }}
@@ -91,6 +101,7 @@ const groups = computed(() =>
           </template>
           <template v-else>† {{ t('person.deceased') }}</template>
         </span>
+        <span v-if="person.extramarital" class="badge">{{ t('person.extramaritalBadge') }}</span>
       </div>
       <p class="panel__desc" :class="{ muted: !person.description }">{{ person.description || t('person.noDescription') }}</p>
     </header>
@@ -141,7 +152,7 @@ const groups = computed(() =>
               <UserAvatar :name="fullName(r.person)" :src="r.person.photoUrl" :size="34" />
               <span class="row-item__body">
                 <span class="row-item__title">{{ fullName(r.person) }}</span>
-                <span v-if="r.union" class="row-item__subtitle" >{{ unionText(r.union) }}</span>
+                <span v-if="r.union" class="row-item__subtitle" >{{ unionText(r.union, r.person) }}</span>
                 <span v-else-if="r.person.description" class="row-item__subtitle">{{ r.person.description }}</span>
               </span>
             </button>

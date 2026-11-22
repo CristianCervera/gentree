@@ -41,6 +41,10 @@ La API vive en el repositorio [`gentree-back`](https://github.com/CristianCerver
   (al añadir la pareja o después, con el lápiz junto a ella en la ficha). Las exparejas se dibujan con línea
   discontinua y la marca «//», y los años aparecen sobre la línea. Las parejas encadenadas (dos divorciados que se
   vuelven a casar) se colocan en fila, cada persona junto a sus parejas y cada hijo bajo sus dos progenitores.
+- **Viudos que se vuelven a casar:** basta con añadir la segunda pareja. Cada matrimonio queda a un lado de la
+  persona con sus hijos debajo, y en la ficha el primero aparece como «Pareja · boda en 1955 · hasta 1965 (†)».
+- **Hijos fuera del matrimonio:** se marcan con «Nacido/a fuera del matrimonio» y su línea se dibuja punteada.
+  Si sus progenitores no son pareja, la unión entre ellos también es punteada y se coloca por fuera.
 - **Mover personas en el árbol:** basta con arrastrarlas (en móvil, activando antes el modo «Mover» del panel
   de zoom, para que arrastrar siga desplazando el lienzo). Las líneas siguen a la tarjeta y la posición se guarda en
   el árbol para todos. «Volver a su sitio» (menú contextual) o «Ordenar automáticamente» deshacen los cambios.

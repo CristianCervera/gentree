@@ -653,6 +653,7 @@ watch(
         :relative="personDialog.relative"
         :partners="personDialog.partners"
         :parents="personDialog.parents"
+        :has-parents="Boolean(personDialog.person && relationships.some((r) => r.type === 'parent' && r.personBId === personDialog.person.id))"
         @close="personDialog = null"
         @saved="onPersonSaved"
       />
