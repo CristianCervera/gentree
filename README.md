@@ -62,6 +62,11 @@ La API vive en el repositorio [`gentree-back`](https://github.com/CristianCerver
   bisabuelos…, hijos, nietos…), hermanos y medio hermanos, tíos y sobrinos (abuelos, nietos, segundos…), primos
   (hermanos, segundos, terceros…), parejas y exparejas, y parentesco político (suegros, yernos, cuñados, padrastros,
   hijastros, hermanastros, consuegros, «tío político»…). En español e inglés («first cousin once removed»).
+- **Compartir por enlace:** desde «Compartir» se crea un enlace de invitación con permiso **Solo ver** o **Ver y
+  editar** y una caducidad (1, 7 o 30 días, o sin caducidad), que se envía por WhatsApp, correo, el menú de compartir
+  del móvil o copiándolo. Quien lo abre ve la invitación; si no tiene cuenta, se registra y vuelve a ella. Los enlaces
+  se pueden desactivar y muestran cuántas personas se han unido. También se puede seguir añadiendo a usuarios de
+  GenTree por su nombre de usuario, con el mismo permiso, y cambiarlo después.
 - **Mover personas en el árbol:** basta con arrastrarlas (en móvil, activando antes el modo «Mover» del panel
   de zoom, para que arrastrar siga desplazando el lienzo). Las líneas siguen a la tarjeta y la posición se guarda en
   el árbol para todos. «Volver a su sitio» (menú contextual) o «Ordenar automáticamente» deshacen los cambios.

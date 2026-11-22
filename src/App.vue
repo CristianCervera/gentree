@@ -59,6 +59,13 @@ const offs = [
     clearTimeout(typingTimer);
     typingTimer = setTimeout(() => (messages.typingFrom = null), 3000);
   }),
+  onSocket('tree:joined', ({ treeId, treeName, user }) => {
+    toast.success(t('share.joined', { name: user.displayName, tree: treeName }), {
+      icon: 'tree',
+      timeout: 8000,
+      action: { label: t('common.open'), run: () => router.push(`/trees/${treeId}`) },
+    });
+  }),
   onSocket('tree:shared', ({ treeId, name, by }) => {
     toast.success(t('messages.sharedWithYou', { name: by.displayName, tree: name }), {
       icon: 'tree',

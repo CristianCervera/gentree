@@ -121,6 +121,21 @@ export default {
     },
   },
   share: {
+    roleView: 'View only', roleEdit: 'View and edit', byUser: 'Add someone on GenTree',
+    joined: '{name} joined “{tree}”',
+    link: {
+      title: 'Invite with a link', create: 'Create link', expiry: 'Expiry',
+      expiry1d: 'Expires in 1 day', expiry7d: 'Expires in 7 days', expiry30d: 'Expires in 30 days', expiryNever: 'Never expires',
+      hintView: 'Anyone who opens the link can view the tree but not change it. They’ll need a (free) GenTree account.',
+      hintEdit: 'Anyone who opens the link can view and edit the tree: add, change and delete people. Only share it with people you trust.',
+      noExpiry: 'No expiry', expiresIn: 'Expires tomorrow | Expires in {n} day | Expires in {n} days',
+      uses: 'Nobody has used it | 1 person joined | {n} people joined',
+      copy: 'Copy', copied: 'Link copied', copyManually: 'Copy the link:', email: 'Email', more: 'More…',
+      revoke: 'Disable', revoked: 'Link disabled. People who already joined keep access.',
+      mailSubject: 'Join my family tree “{tree}”',
+      messageView: 'Join me to view my family tree “{tree}” on GenTree: {url}',
+      messageEdit: 'Join me to view and edit my family tree “{tree}” on GenTree: {url}',
+    },
     title: 'Share “{name}”', intro: 'Only you and the people on this list can see the tree.',
     addPlaceholder: 'Add a user by name or {at}username…', permission: 'Permission',
     done: 'Tree shared with {name}', revoke: 'Remove access', people: 'People with access',
@@ -247,5 +262,11 @@ export default {
     bloodDegree: 'Blood relative, degree {n}', affinityDegree: 'Related by marriage, degree {n}',
     path: 'Path between the two people', showInTree: 'Show in tree',
     showing: 'Path from {a} to {b}', clear: 'Clear',
+  },
+  invite: {
+    from: '{name} invites you to their family tree', canView: 'You’ll be able to view it', canEdit: 'You’ll be able to view and edit it',
+    join: 'Join the tree', as: 'You’ll join as {name}', joined: 'You now have access to “{tree}”',
+    needAccount: 'You need a GenTree account to open it. It’s free.', signUp: 'Create account', signIn: 'I have an account',
+    invalidTitle: 'This invitation doesn’t work', invalidHint: 'Ask the person who sent it for a new link.', goHome: 'Go to GenTree',
   },
 };
