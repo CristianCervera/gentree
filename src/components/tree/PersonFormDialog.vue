@@ -73,10 +73,8 @@ function swapSurnames() {
   touched.firstSurname = touched.secondSurname = true;
 }
 const SEXES = [
-  { value: '', label: 'person.sex.unknown' },
-  { value: 'female', label: 'person.sex.female' },
   { value: 'male', label: 'person.sex.male' },
-  { value: 'other', label: 'person.sex.other' },
+  { value: 'female', label: 'person.sex.female' },
 ];
 const today = new Date().toISOString().slice(0, 10);
 const photoFile = ref(null);
