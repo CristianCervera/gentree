@@ -100,6 +100,17 @@ const showExtramarital = computed(() =>
 );
 // Nombre, sexo y fecha de nacimiento son obligatorios
 const complete = computed(() => Boolean(form.name.trim() && form.sex && form.birthDate));
+// Campos obligatorios que faltan (en orden). Tras intentar guardar se señalan y se explica qué falta.
+const triedSubmit = ref(false);
+const missing = computed(() =>
+  [
+    !form.name.trim() && { key: 'name', id: 'pname', label: t('person.form.missingName') },
+    !form.sex && { key: 'sex', id: 'psex-first', label: t('person.form.missingSex') },
+    !form.birthDate && { key: 'birthDate', id: 'pbirth', label: t('person.form.missingBirth') },
+  ].filter(Boolean),
+);
+const isMissing = (key) => triedSubmit.value && missing.value.some((m) => m.key === key);
+const missingText = computed(() => new Intl.ListFormat(locale.value, { type: 'conjunction' }).format(missing.value.map((m) => m.label)));
 const photoFile = ref(null);
 const removePhoto = ref(false);
 const preview = ref(null);
@@ -167,6 +178,12 @@ async function askSurnamePropagation() {
 }
 
 async function submit() {
+  if (!complete.value) {
+    triedSubmit.value = true;
+    // Lleva al primer campo que falta
+    document.getElementById(missing.value[0].id)?.focus();
+    return;
+  }
   error.value = '';
   saving.value = true;
   try {
@@ -211,8 +228,15 @@ async function submit() {
 
 <template>
   <BaseModal :title="title" @close="emit('close')">
-    <form id="person-form" @submit.prevent="submit">
+    <form id="person-form" novalidate @submit.prevent="submit">
       <div v-if="error" class="form-error">{{ error }}</div>
+      <p v-if="triedSubmit && missing.length" class="missing-summary" role="alert">
+        <AppIcon name="close" :size="16" :stroke="2.4" />
+        <span>{{ t('person.form.missingSummary', { list: missingText }) }}</span>
+      </p>
+      <p v-else class="required-note">
+        <i18n-t keypath="person.form.requiredNote"><template #mark><span class="req" aria-hidden="true">*</span></template></i18n-t>
+      </p>
 
       <div class="photo">
         <label class="photo__preview monogram" :class="{ 'photo__preview--empty': !currentPhoto }">
@@ -235,13 +259,23 @@ async function submit() {
         <span class="hint photo__hint">{{ t('person.form.photoHint') }}</span>
       </div>
 
-      <div class="field">
-        <label for="pname">{{ t('person.form.name') }} *</label>
-        <input id="pname" v-model="form.name" required maxlength="120" autocomplete="off" autofocus />
+      <div class="field" :class="{ 'field--invalid': isMissing('name') }">
+        <label for="pname">{{ t('person.form.name') }}<span class="req" aria-hidden="true">*</span></label>
+        <input
+          id="pname"
+          v-model="form.name"
+          required
+          aria-required="true"
+          :aria-invalid="isMissing('name') || undefined"
+          maxlength="120"
+          autocomplete="off"
+          autofocus
+        />
+        <p v-if="isMissing('name')" class="field-error">{{ t('person.form.errorName') }}</p>
       </div>
       <div class="surnames">
         <div class="field">
-          <label for="ps1">{{ t('person.form.firstSurname') }}</label>
+          <label for="ps1">{{ t('person.form.firstSurname') }} <span class="hint">({{ t('common.optional') }})</span></label>
           <input id="ps1" v-model="form.firstSurname" maxlength="80" autocomplete="off" @input="touched.firstSurname = true" />
         </div>
         <button
@@ -255,22 +289,30 @@ async function submit() {
           <AppIcon name="swap" :size="18" />
         </button>
         <div class="field">
-          <label for="ps2">{{ t('person.form.secondSurname') }}</label>
+          <label for="ps2">{{ t('person.form.secondSurname') }} <span class="hint">({{ t('common.optional') }})</span></label>
           <input id="ps2" v-model="form.secondSurname" maxlength="80" autocomplete="off" @input="touched.secondSurname = true" />
         </div>
       </div>
       <p v-if="inheritHint" class="inherit"><AppIcon name="tree" :size="14" :stroke="2" />{{ inheritHint }}</p>
-      <div class="field">
-        <span id="psex-label" class="label">{{ t('person.form.sex') }} *</span>
-        <div class="segmented segmented--fit" role="radiogroup" aria-labelledby="psex-label" aria-required="true">
-          <label v-for="s in SEXES" :key="s.value">
-            <input v-model="form.sex" type="radio" name="psex" :value="s.value" required />{{ t(s.label) }}
+      <div class="field" :class="{ 'field--invalid': isMissing('sex') }">
+        <span id="psex-label" class="label">{{ t('person.form.sex') }}<span class="req" aria-hidden="true">*</span></span>
+        <div
+          class="segmented segmented--fit"
+          role="radiogroup"
+          aria-labelledby="psex-label"
+          aria-required="true"
+          :aria-invalid="isMissing('sex') || undefined"
+        >
+          <label v-for="(s, i) in SEXES" :key="s.value">
+            <input :id="i === 0 ? 'psex-first' : undefined" v-model="form.sex" type="radio" name="psex" :value="s.value" />{{ t(s.label) }}
           </label>
         </div>
+        <p v-if="isMissing('sex')" class="field-error">{{ t('person.form.errorSex') }}</p>
       </div>
-      <div class="field">
-        <label for="pbirth">{{ t('person.form.birthDate') }} *</label>
+      <div class="field" :class="{ 'field--invalid': isMissing('birthDate') }">
+        <label for="pbirth">{{ t('person.form.birthDate') }}<span class="req" aria-hidden="true">*</span></label>
         <DateOrYearInput id="pbirth" v-model="form.birthDate" required :max="form.deathDate" />
+        <p v-if="isMissing('birthDate')" class="field-error">{{ t('person.form.errorBirth') }}</p>
       </div>
       <label class="switch-row">
         <span>{{ t('person.form.deceased') }}</span>
@@ -281,7 +323,7 @@ async function submit() {
         <DateOrYearInput id="pdeath" v-model="form.deathDate" :min="form.birthDate" />
       </div>
       <div class="field">
-        <label for="pdesc">{{ t('person.form.description') }}</label>
+        <label for="pdesc">{{ t('person.form.description') }} <span class="hint">({{ t('common.optional') }})</span></label>
         <textarea
           id="pdesc"
           v-model="form.description"
@@ -317,7 +359,7 @@ async function submit() {
     </form>
     <template #footer>
       <button class="btn" type="button" @click="emit('close')">{{ t('common.cancel') }}</button>
-      <button class="btn btn-primary" type="submit" form="person-form" :disabled="saving || !complete">
+      <button class="btn btn-primary" type="submit" form="person-form" :disabled="saving">
         {{ saving ? t('common.saving') : editing ? t('person.form.saveChanges') : t('common.add') }}
       </button>
     </template>
