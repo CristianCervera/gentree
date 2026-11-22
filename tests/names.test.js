@@ -26,6 +26,8 @@ describe('fechas', async () => {
   });
   it('herencia por sexo igual que el backend', () => {
     expect(suggestSurnames({ relation: 'parent', relative: { firstSurname: 'A', secondSurname: 'B' }, sex: 'female' }).firstSurname).toBe('B');
+    expect(suggestSurnames({ relation: 'parent', relative: { firstSurname: 'A', secondSurname: 'B' }, sex: 'male' }).firstSurname).toBe('A');
+    expect(suggestSurnames({ relation: 'parent', relative: { firstSurname: 'A', secondSurname: 'B' } })).toEqual({ firstSurname: '', secondSurname: '' });
   });
 });
 

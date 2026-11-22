@@ -99,7 +99,7 @@ export default {
       uploadPhoto: 'Subir foto', changePhoto: 'Cambiar foto', removePhoto: 'Quitar', photoHint: 'Opcional · JPG, PNG, WEBP o GIF · máx. 5 MB',
       photoTooBig: 'La foto supera el tamaño máximo (5 MB)',
       name: 'Nombre', firstSurname: 'Primer apellido', secondSurname: 'Segundo apellido', sex: 'Sexo', birthDate: 'Fecha de nacimiento', deceased: 'Ha fallecido', deathDate: 'Fecha de fallecimiento', swapSurnames: 'Intercambiar apellidos',
-      inheritFrom: 'Apellido heredado de {name}', inheritSame: 'Los mismos apellidos que {name}', inheritBoth: 'Apellidos heredados de {a} y {b}',
+      inheritFrom: 'Apellido heredado de {name}', inheritFather: 'Es el primer apellido de {name}, el que viene del padre', inheritMother: 'Es el segundo apellido de {name}, el que viene de la madre', parentHint: 'Elige si es hombre o mujer: el padre hereda el primer apellido de {name} y la madre, el segundo.', inheritSame: 'Los mismos apellidos que {name}', inheritBoth: 'Apellidos heredados de {a} y {b}',
       description: 'Breve descripción', descriptionPlaceholder: 'Lugar de nacimiento, profesión, anécdotas…',
       otherParent: 'Otro progenitor', onlyParent: 'Solo {name}', bothParents: '{a} y {b}',
       siblingHint: 'Compartirá los mismos progenitores que {name}.', saveChanges: 'Guardar cambios', failed: 'No se pudo guardar',

@@ -99,7 +99,7 @@ export default {
       uploadPhoto: 'Upload photo', changePhoto: 'Change photo', removePhoto: 'Remove', photoHint: 'Optional · JPG, PNG, WEBP or GIF · max 5 MB',
       photoTooBig: 'The photo exceeds the maximum size (5 MB)',
       name: 'First name', firstSurname: 'First surname', secondSurname: 'Second surname', sex: 'Sex', birthDate: 'Date of birth', deceased: 'Deceased', deathDate: 'Date of death', swapSurnames: 'Swap surnames',
-      inheritFrom: 'Surname inherited from {name}', inheritSame: 'Same surnames as {name}', inheritBoth: 'Surnames inherited from {a} and {b}',
+      inheritFrom: 'Surname inherited from {name}', inheritFather: '{name}’s first surname, the one from the father', inheritMother: '{name}’s second surname, the one from the mother', parentHint: 'Choose male or female: the father takes {name}’s first surname and the mother the second.', inheritSame: 'Same surnames as {name}', inheritBoth: 'Surnames inherited from {a} and {b}',
       description: 'Short description', descriptionPlaceholder: 'Birthplace, occupation, anecdotes…',
       otherParent: 'Other parent', onlyParent: 'Only {name}', bothParents: '{a} and {b}',
       siblingHint: 'They will share the same parents as {name}.', saveChanges: 'Save changes', failed: 'Could not save',
