@@ -49,6 +49,9 @@ La API vive en el repositorio [`gentree-back`](https://github.com/CristianCerver
   color de acento (9 predefinidos o uno propio), tono de fondo, fondo del árbol (puntos, cuadrícula o liso) y tamaño
   del texto, con vista previa. El acento se ajusta solo para cumplir el contraste WCAG AA en claro y en oscuro, y se
   aplica antes de pintar la página (sin parpadeo).
+- **Hermanos sin padres en el árbol:** se pueden añadir hermanos aunque no estén sus padres. Quedan en la misma fila,
+  ordenados por edad y unidos por una línea por encima. Si después se añade un progenitor a uno de ellos, se asigna a
+  todos y pasan a ser hermanos «normales».
 - **Mover personas en el árbol:** basta con arrastrarlas (en móvil, activando antes el modo «Mover» del panel
   de zoom, para que arrastrar siga desplazando el lienzo). Las líneas siguen a la tarjeta y la posición se guarda en
   el árbol para todos. «Volver a su sitio» (menú contextual) o «Ordenar automáticamente» deshacen los cambios.

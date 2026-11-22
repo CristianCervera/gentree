@@ -284,7 +284,9 @@ async function submit() {
         <p id="new-union-title" class="union__title">{{ t('union.withName', { name: fullName(relative) }) }}</p>
         <UnionFields v-model="union" id-prefix="new-union" />
       </div>
-      <p v-if="relation === 'sibling'" class="hint">{{ t('person.form.siblingHint', { name: fullName(relative) }) }}</p>
+      <p v-if="relation === 'sibling'" class="hint">
+        {{ parents.length ? t('person.form.siblingHint', { name: fullName(relative) }) : t('person.form.siblingNoParentsHint', { name: fullName(relative) }) }}
+      </p>
     </form>
     <template #footer>
       <button class="btn" type="button" @click="emit('close')">{{ t('common.cancel') }}</button>

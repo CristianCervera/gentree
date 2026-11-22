@@ -38,7 +38,32 @@ export function buildUnions(persons, relationships) {
       };
     }
   }
-  return [...unions.values()];
+  // Hermanos sin padres en el árbol (relación «sibling»): cada grupo es una unión sin progenitores
+  const sibLinks = new Map();
+  for (const r of relationships) {
+    if (r.type !== 'sibling' || !ids.has(r.personAId) || !ids.has(r.personBId)) continue;
+    for (const [a, b] of [[r.personAId, r.personBId], [r.personBId, r.personAId]]) {
+      if (!sibLinks.has(a)) sibLinks.set(a, []);
+      sibLinks.get(a).push(b);
+    }
+  }
+  const seen = new Set();
+  const groups = [];
+  for (const start of sibLinks.keys()) {
+    if (seen.has(start)) continue;
+    const members = [];
+    const stack = [start];
+    while (stack.length) {
+      const id = stack.pop();
+      if (seen.has(id)) continue;
+      seen.add(id);
+      members.push(id);
+      stack.push(...sibLinks.get(id));
+    }
+    members.sort();
+    groups.push({ id: `siblings:${members.join('|')}`, parents: [], children: members, siblingGroup: true });
+  }
+  return [...unions.values(), ...groups];
 }
 
 // Separaciones del dibujo (px)
@@ -122,12 +147,19 @@ export function layoutFamily(persons, relationships, { rootId = null } = {}) {
   for (const grp of groups) g.setNode(grp.id, { width: groupWidth(grp), height: PERSON_H });
 
   // Miembro «de sangre» de cada bloque: el que tiene a sus padres en el árbol (decide su familia)
-  const bloodMember = (grp) => grp.members.find((m) => parentsOf.has(m));
+  // Miembro «de sangre» de cada bloque: el que tiene a sus padres (o a sus hermanos sin padres) en el árbol
+  const inSiblingGroup = new Set(unions.filter((u) => u.siblingGroup).flatMap((u) => u.children));
+  const bloodMember = (grp) => grp.members.find((m) => parentsOf.has(m)) || grp.members.find((m) => inSiblingGroup.has(m));
   const birthOf = new Map(persons.map((p) => [p.id, p.birthDate || null]));
   const constraints = [];
   for (const u of unions) {
     if (!u.children.length) continue;
-    const from = groupOf.get(u.parents[0]);
+    // Hermanos sin padres: un ancla invisible en la generación de arriba los mantiene juntos y en la misma fila
+    let from = groupOf.get(u.parents[0]);
+    if (u.siblingGroup) {
+      from = { id: `anchor:${u.id}` };
+      g.setNode(from.id, { width: 1, height: PERSON_H });
+    }
     const cluster = `family:${u.id}`;
     let used = false;
     for (const c of u.children) {
@@ -237,6 +269,7 @@ function compareBirth(a, b) {
  * va a una altura distinta («carriles»), para que nunca parezcan conectadas.
  */
 function familyEdges(unions, pos, extramarital = new Set()) {
+  const siblingBars = [];
   const cx = (id) => pos.get(id).x + PERSON_W / 2;
   const top = (id) => pos.get(id).y;
   const bottom = (id) => pos.get(id).y + PERSON_H;
@@ -245,7 +278,12 @@ function familyEdges(unions, pos, extramarital = new Set()) {
   for (const u of unions) {
     const ps = u.parents.filter((p) => pos.has(p)).sort((a, b) => pos.get(a).x - pos.get(b).x);
     const kids = u.children.filter((c) => pos.has(c));
-    if (!ps.length) continue;
+    if (!ps.length) {
+      // Hermanos sin padres en el árbol: una línea por encima de ellos que los une
+      const kids = u.children.filter((c) => pos.has(c));
+      if (kids.length > 1) siblingBars.push(kids);
+      continue;
+    }
     const fam = { u, couple: null, junction: null, kids };
     if (ps.length === 2) {
       const [l, r] = ps;
@@ -322,6 +360,20 @@ function familyEdges(unions, pos, extramarital = new Set()) {
   }
 
   const edges = [];
+  for (const kids of siblingBars) {
+    const xs = kids.map(cx);
+    const y = Math.min(...kids.map(top)) - 32;
+    const d = `M${Math.min(...xs)},${y} H${Math.max(...xs)}` + kids.map((c) => ` M${cx(c)},${y} V${top(c)}`).join('');
+    edges.push({
+      id: `siblings:${kids.join('|')}`,
+      type: 'family',
+      source: kids[0],
+      target: kids[kids.length - 1],
+      selectable: false,
+      focusable: false,
+      data: { couple: null, ex: false, slashes: null, label: null, children: d, childrenEx: null, informal: false, dot: null },
+    });
+  }
   for (const f of families) {
     // Hijos fuera del matrimonio: su bajada va aparte (punteada). Si todos lo son, también el tronco.
     let children = null;
@@ -409,7 +461,23 @@ export function getRelatives(personId, persons, relationships) {
       .filter((r) => r.type === 'parent' && parentIds.has(r.personAId) && r.personBId !== personId)
       .map((r) => r.personBId),
   );
-  const siblings = [...siblingIds].map((id) => ({ person: byId.get(id) }));
+  // Hermanos sin padres en el árbol (relación directa, y los hermanos de estos)
+  const direct = new Map();
+  const stack = [personId];
+  const visited = new Set([personId]);
+  while (stack.length) {
+    const id = stack.pop();
+    for (const r of relationships) {
+      if (r.type !== 'sibling') continue;
+      const other = r.personAId === id ? r.personBId : r.personBId === id ? r.personAId : null;
+      if (!other || visited.has(other)) continue;
+      visited.add(other);
+      stack.push(other);
+      siblingIds.add(other);
+      if (id === personId) direct.set(other, r.id); // solo la relación directa se puede quitar desde aquí
+    }
+  }
+  const siblings = [...siblingIds].map((id) => ({ person: byId.get(id), relId: direct.get(id) }));
   const clean = (list) => list.filter((x) => x.person);
   const byAge = (list) => clean(list).sort((x, y) => compareBirth(x.person.birthDate, y.person.birthDate));
   // Parejas en orden cronológico de boda; sin fecha, las exparejas antes que la actual

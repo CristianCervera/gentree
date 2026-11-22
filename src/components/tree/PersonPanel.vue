@@ -51,7 +51,7 @@ const ADD = computed(() => [
   { relation: 'parent', icon: 'parent', color: '#0A84FF', disabled: relatives.value.parents.length >= 2 },
   { relation: 'partner', icon: 'heart', color: '#FF375F', disabled: false },
   { relation: 'child', icon: 'child', color: '#30B0C7', disabled: false },
-  { relation: 'sibling', icon: 'sibling', color: '#AF52DE', disabled: !relatives.value.parents.length, hint: t('person.needParent') },
+  { relation: 'sibling', icon: 'sibling', color: '#AF52DE', disabled: false },
 ]);
 const ADD_LABEL = { parent: 'person.addParent', partner: 'person.addPartner', child: 'person.addChild', sibling: 'person.addSibling' };
 
@@ -60,7 +60,7 @@ const groups = computed(() =>
     { key: 'parents', items: relatives.value.parents, removable: true },
     { key: 'partners', items: relatives.value.partners, removable: true },
     { key: 'children', items: relatives.value.children, removable: true },
-    { key: 'siblings', items: relatives.value.siblings, removable: false },
+    { key: 'siblings', items: relatives.value.siblings, removable: true },
   ].filter((g) => g.items.length),
 );
 </script>
@@ -166,7 +166,7 @@ const groups = computed(() =>
               <AppIcon name="pencil" :size="15" :stroke="2" />
             </button>
             <button
-              v-if="canEdit && g.removable"
+              v-if="canEdit && g.removable && r.relId"
               class="icon-btn icon-btn--sm unlink"
               :aria-label="`${t('person.unlink')}: ${fullName(r.person)}`"
               :title="t('person.unlink')"

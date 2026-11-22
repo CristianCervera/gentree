@@ -158,7 +158,7 @@ const menuItems = computed(() => {
     { id: 'add:parent', label: t('person.form.parent', { name: p.name }), icon: 'parent', disabled: rel.parents.length >= 2 },
     { id: 'add:partner', label: t('person.form.partner', { name: p.name }), icon: 'heart' },
     { id: 'add:child', label: t('person.form.child', { name: p.name }), icon: 'child' },
-    { id: 'add:sibling', label: t('person.form.sibling', { name: p.name }), icon: 'sibling', disabled: !rel.parents.length, hint: t('person.needParent') },
+    { id: 'add:sibling', label: t('person.form.sibling', { name: p.name }), icon: 'sibling' },
     { id: 'link', label: t('person.linkExisting'), icon: 'link' },
     { id: 'root', label: t('person.makeRoot'), icon: 'star', disabled: p.id === tree.value.rootPersonId },
     ...(p.position ? [{ id: 'unmove', label: t('editor.move.backToPlace'), icon: 'undo' }] : []),
