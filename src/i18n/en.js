@@ -238,4 +238,14 @@ export default {
     textSize: 'Text size', sizes: { small: 'Small', normal: 'Normal', large: 'Large' },
     reset: 'Reset appearance',
   },
+  kinship: {
+    title: 'Relationship', withMenu: 'Relationship with…', person: 'Person', with: 'With', choose: 'Choose someone',
+    swap: 'Swap', hint: 'Choose two people in the tree to see how they’re related.',
+    sentence: '{b} is {a}’s {term}', sentencePlain: '{b} is {a}’s {term}',
+    self: 'It’s the same person.', none: 'There’s no relationship between {a} and {b} in this tree.',
+    noneHint: 'If they’re family, a relationship may be missing from the tree.',
+    bloodDegree: 'Blood relative, degree {n}', affinityDegree: 'Related by marriage, degree {n}',
+    path: 'Path between the two people', showInTree: 'Show in tree',
+    showing: 'Path from {a} to {b}', clear: 'Clear',
+  },
 };
