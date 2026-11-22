@@ -64,7 +64,7 @@ export default {
       mode: 'Mover personas', banner: 'Arrastra a las personas para colocarlas', done: 'Listo',
       reset: 'Ordenar automáticamente', resetTitle: '¿Ordenar el árbol automáticamente?',
       resetMsg: 'Todas las personas que has movido volverán a la posición que les da GenTree.',
-      backToPlace: 'Volver a su sitio',
+      backToPlace: 'Volver a su sitio', stop: 'Dejar de mover personas',
     },
     loading: 'Cargando árbol…', loadFailed: 'No se pudo cargar el árbol', backToTrees: 'Volver a mis árboles',
     ownedBy: 'de {name}', fitView: 'Ver todo', fitViewTitle: 'Ver todo el árbol', person: 'Persona', share: 'Compartir',
@@ -75,7 +75,7 @@ export default {
     accessLost: 'Ya no tienes acceso a este árbol',
     rootPerson: 'Persona raíz', couple: 'Pareja',
     zoom: 'Zoom', zoomIn: 'Acercar', zoomOut: 'Alejar', resizeSheet: 'Cambiar tamaño de la ficha',
-    menu: { open: 'Ver ficha', center: 'Centrar en el árbol' },
+    menu: { open: 'Ver ficha', center: 'Centrar en el árbol', more: 'Opciones del árbol' },
     confirmDeletePersonTitle: '¿Eliminar a {name}?', confirmDeletePersonText: 'También se borrarán sus relaciones con el resto del árbol.',
   },
   person: {

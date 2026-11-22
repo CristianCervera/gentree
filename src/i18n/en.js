@@ -64,7 +64,7 @@ export default {
       mode: 'Move people', banner: 'Drag people to place them', done: 'Done',
       reset: 'Arrange automatically', resetTitle: 'Arrange the tree automatically?',
       resetMsg: 'Everyone you’ve moved will go back to the position GenTree gives them.',
-      backToPlace: 'Back to its place',
+      backToPlace: 'Back to its place', stop: 'Stop moving people',
     },
     loading: 'Loading tree…', loadFailed: 'Could not load the tree', backToTrees: 'Back to my trees',
     ownedBy: 'by {name}', fitView: 'Fit', fitViewTitle: 'Show the whole tree', person: 'Person', share: 'Share',
@@ -75,7 +75,7 @@ export default {
     accessLost: 'You no longer have access to this tree',
     rootPerson: 'Root person', couple: 'Couple',
     zoom: 'Zoom', zoomIn: 'Zoom in', zoomOut: 'Zoom out', resizeSheet: 'Resize details sheet',
-    menu: { open: 'Show details', center: 'Center in tree' },
+    menu: { open: 'Show details', center: 'Center in tree', more: 'Tree options' },
     confirmDeletePersonTitle: 'Delete {name}?', confirmDeletePersonText: 'Their relationships with the rest of the tree will also be removed.',
   },
   person: {
