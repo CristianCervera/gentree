@@ -37,6 +37,9 @@ La API vive en el repositorio [`gentree-back`](https://github.com/CristianCerver
   inferior y la ficha de la persona ocupa la mitad baja de la pantalla. Es una **PWA instalable**
   (manifest e iconos) y respeta las zonas seguras del notch.
 
+- **Mover personas en el árbol:** basta con arrastrarlas (en móvil, activando antes el modo «Mover» del panel
+  de zoom, para que arrastrar siga desplazando el lienzo). Las líneas siguen a la tarjeta y la posición se guarda en
+  el árbol para todos. «Volver a su sitio» (menú contextual) o «Ordenar automáticamente» deshacen los cambios.
 - **Panel de administración** (`/admin`, solo para administradores):
   - **Resumen:** métricas clave y gráficas de registros y personas añadidas en los últimos 30 días.
   - **Usuarios:** búsqueda y filtros por rol y estado. Desde la ficha de cada usuario se puede:

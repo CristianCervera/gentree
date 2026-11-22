@@ -170,7 +170,20 @@ export function layoutFamily(persons, relationships, { rootId = null } = {}) {
     position: pos.get(p.id),
     data: { person: p, isRoot: p.id === rootId },
   }));
-  return { nodes, edges: familyEdges(unions, pos) };
+  return { nodes, edges: familyEdges(unions, pos), unions, auto: pos };
+}
+
+/**
+ * Aplica las posiciones manuales (personas arrastradas) sobre una disposición automática
+ * y recalcula las líneas. Es barato: no vuelve a ejecutar dagre, así que sirve mientras se arrastra.
+ * `overrides`: Map id → { x, y }.
+ */
+export function positionedLayout(base, overrides) {
+  if (!overrides.size) return base;
+  const pos = new Map(base.auto);
+  for (const [id, p] of overrides) if (pos.has(id)) pos.set(id, p);
+  const nodes = base.nodes.map((n) => (overrides.has(n.id) ? { ...n, position: pos.get(n.id) } : n));
+  return { ...base, nodes, edges: familyEdges(base.unions, pos) };
 }
 
 /** Orden por fecha de nacimiento (más antigua primero); las desconocidas van al final. */
@@ -201,13 +214,23 @@ function familyEdges(unions, pos) {
     const fam = { u, couple: null, junction: null, kids };
     if (ps.length === 2) {
       const [l, r] = ps;
-      const sameRow = Math.abs(top(l) - top(r)) < 1;
-      const y = sameRow ? top(l) + PERSON_H / 2 : Math.max(bottom(l), bottom(r)) + 16;
-      const x1 = sameRow ? pos.get(l).x + PERSON_W : cx(l);
-      const x2 = sameRow ? pos.get(r).x : cx(r);
-      const pathD = sameRow ? `M${x1},${y} H${x2}` : `M${cx(l)},${bottom(l)} V${y} H${cx(r)} V${bottom(r)}`;
-      fam.couple = { d: pathD, cx: (x1 + x2) / 2, y };
-      fam.junction = { x: (x1 + x2) / 2, y };
+      // Lado a lado (aunque una se haya movido un poco): trazo entre las tarjetas, escalonado si
+      // no están a la misma altura. Si no, un trazo por debajo de ambas.
+      const sideBySide = Math.abs(top(l) - top(r)) < PERSON_H * 0.75 && pos.get(r).x >= pos.get(l).x + PERSON_W + 8;
+      if (sideBySide) {
+        const x1 = pos.get(l).x + PERSON_W;
+        const x2 = pos.get(r).x;
+        const yl = top(l) + PERSON_H / 2;
+        const yr = top(r) + PERSON_H / 2;
+        const mx = (x1 + x2) / 2;
+        const d = Math.abs(yl - yr) < 1 ? `M${x1},${yl} H${x2}` : `M${x1},${yl} H${mx} V${yr} H${x2}`;
+        fam.couple = { d, cx: mx, y: Math.max(yl, yr) };
+        fam.junction = { x: mx, y: Math.max(yl, yr) };
+      } else {
+        const y = Math.max(bottom(l), bottom(r)) + 16;
+        fam.couple = { d: `M${cx(l)},${bottom(l)} V${y} H${cx(r)} V${bottom(r)}`, cx: (cx(l) + cx(r)) / 2, y };
+        fam.junction = { x: (cx(l) + cx(r)) / 2, y };
+      }
       fam.from = Math.max(bottom(l), bottom(r));
     } else {
       fam.junction = { x: cx(ps[0]), y: bottom(ps[0]) };

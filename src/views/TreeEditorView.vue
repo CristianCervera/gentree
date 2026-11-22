@@ -9,7 +9,7 @@ import { treesApi } from '@/api/index.js';
 import { errorMessage } from '@/api/http.js';
 import { useToastStore } from '@/stores/toast.js';
 import { onSocket } from '@/services/socket.js';
-import { getRelatives, layoutFamily, PERSON_H, PERSON_W } from '@/utils/family.js';
+import { getRelatives, layoutFamily, positionedLayout, PERSON_H, PERSON_W } from '@/utils/family.js';
 import { fullName } from '@/utils/names.js';
 import PersonNode from '@/components/tree/PersonNode.vue';
 import TreeSearch from '@/components/tree/TreeSearch.vue';
@@ -54,7 +54,69 @@ const minimapColors = computed(() =>
     : { node: '#d1d1d6', mask: 'rgba(245, 245, 247, 0.65)' },
 );
 
-const layout = computed(() => layoutFamily(persons.value, relationships.value, { rootId: tree.value?.rootPersonId }));
+const autoLayout = computed(() => layoutFamily(persons.value, relationships.value, { rootId: tree.value?.rootPersonId }));
+
+/* ---------- Mover personas (arrastrar) ---------- */
+// Posiciones guardadas + la de la persona que se está arrastrando (para que las líneas la sigan)
+const dragPos = ref(new Map());
+const overrides = computed(() => {
+  const map = new Map();
+  for (const p of persons.value) if (p.position) map.set(p.id, p.position);
+  for (const [id, pos] of dragPos.value) map.set(id, pos);
+  return map;
+});
+const layout = computed(() => positionedLayout(autoLayout.value, overrides.value));
+const hasManual = computed(() => persons.value.some((p) => p.position));
+// Con ratón se arrastra directamente; en pantallas táctiles, arrastrar mueve el lienzo,
+// así que hay un modo «Mover» para no recolocar a nadie sin querer.
+const finePointer = window.matchMedia('(pointer: fine)').matches;
+const moveMode = ref(false);
+const draggable = computed(() => canEdit.value && (finePointer || moveMode.value));
+let lastDragEnd = 0;
+
+function onNodeDrag({ node }) {
+  dragPos.value = new Map(dragPos.value).set(node.id, { ...node.position });
+}
+async function onNodeDragStop({ node }) {
+  lastDragEnd = Date.now();
+  const person = personById(node.id);
+  const prev = person?.position || null;
+  const next = { x: Math.round(node.position.x), y: Math.round(node.position.y) };
+  const rest = new Map(dragPos.value);
+  rest.delete(node.id);
+  dragPos.value = rest;
+  if (!person || (prev && prev.x === next.x && prev.y === next.y)) return;
+  person.position = next;
+  await savePositions([{ id: person.id, ...next }], () => (person.position = prev));
+}
+async function savePositions(positions, revert, extra = {}) {
+  try {
+    await treesApi.layout(treeId.value, { positions, ...extra });
+  } catch (e) {
+    revert?.();
+    toast.error(errorMessage(e));
+  }
+}
+function resetPosition(id) {
+  const person = personById(id);
+  if (!person?.position) return;
+  const prev = person.position;
+  person.position = null;
+  savePositions([{ id, x: null, y: null }], () => (person.position = prev));
+}
+async function resetLayout() {
+  const ok = await confirmDialog({
+    title: t('editor.move.resetTitle'),
+    message: t('editor.move.resetMsg'),
+    confirmLabel: t('editor.move.reset'),
+  });
+  if (!ok) return;
+  const prev = persons.value.map((p) => [p, p.position]);
+  persons.value.forEach((p) => (p.position = null));
+  moveMode.value = false;
+  await savePositions([], () => prev.forEach(([p, pos]) => (p.position = pos)), { reset: true });
+  nextTick(() => fitAll());
+}
 const nodes = computed(() =>
   layout.value.nodes.map((n) =>
     n.type === 'person' ? { ...n, data: { ...n.data, isSelected: n.id === selectedId.value, onMenu: openPersonMenu } } : n,
@@ -97,6 +159,7 @@ const menuItems = computed(() => {
     { id: 'add:sibling', label: t('person.form.sibling', { name: p.name }), icon: 'sibling', disabled: !rel.parents.length, hint: t('person.needParent') },
     { id: 'link', label: t('person.linkExisting'), icon: 'link' },
     { id: 'root', label: t('person.makeRoot'), icon: 'star', disabled: p.id === tree.value.rootPersonId },
+    ...(p.position ? [{ id: 'unmove', label: t('editor.move.backToPlace'), icon: 'undo' }] : []),
     { divider: true },
     { id: 'delete', label: t('person.deleteFromTree'), icon: 'trash', danger: true },
   ];
@@ -110,6 +173,7 @@ function onMenuSelect(action) {
   else if (action.startsWith('add:')) openAdd(action.slice(4), id);
   else if (action === 'link') linkOpen.value = true;
   else if (action === 'root') makeRoot();
+  else if (action === 'unmove') resetPosition(id);
   else if (action === 'delete') deletePerson();
 }
 
@@ -129,7 +193,7 @@ function navigate(key) {
     const pos = (id) => layout.value.nodes.find((n) => n.id === id)?.position;
     const me = pos(selectedId.value);
     const row = layout.value.nodes
-      .filter((n) => n.type === 'person' && Math.abs(n.position.y - me.y) < 1 && n.id !== selectedId.value)
+      .filter((n) => n.type === 'person' && Math.abs(n.position.y - me.y) < PERSON_H / 2 && n.id !== selectedId.value)
       .filter((n) => (key === 'ArrowLeft' ? n.position.x < me.x : n.position.x > me.x))
       .sort((a, b) => Math.abs(a.position.x - me.x) - Math.abs(b.position.x - me.x));
     target = row[0] && personById(row[0].id);
@@ -284,7 +348,7 @@ function select(id, { center = false } = {}) {
 }
 
 function onNodeClick({ node }) {
-  if (Date.now() < ignoreClickUntil) return;
+  if (Date.now() < ignoreClickUntil || Date.now() - lastDragEnd < 250) return;
   // Centramos la persona para que no quede debajo de la ficha
   if (node.type === 'person') select(node.id, { center: true });
 }
@@ -414,13 +478,18 @@ watch(
         <VueFlow
           :nodes="nodes"
           :edges="layout.edges"
-          :nodes-draggable="false"
+          :nodes-draggable="draggable"
+          :node-drag-threshold="4"
+          :snap-to-grid="true"
+          :snap-grid="[8, 8]"
           :nodes-connectable="false"
           :elements-selectable="false"
           :min-zoom="0.1"
           :max-zoom="2"
           @init="onInit"
           @node-click="onNodeClick"
+          @node-drag="onNodeDrag"
+          @node-drag-stop="onNodeDragStop"
           @pane-click="selectedId = null"
         >
           <template #node-person="props"><PersonNode :data="props.data" /></template>
@@ -446,7 +515,33 @@ watch(
           <button class="zoom__btn" data-action="fit" :aria-label="t('editor.fitViewTitle')" :title="t('editor.fitViewTitle')" @click="fitAll()">
             <AppIcon name="fit" :size="18" :stroke="2" />
           </button>
+          <button
+            v-if="canEdit && !finePointer && persons.length"
+            class="zoom__btn"
+            :class="{ 'zoom__btn--on': moveMode }"
+            :aria-pressed="moveMode"
+            :aria-label="t('editor.move.mode')"
+            :title="t('editor.move.mode')"
+            @click="moveMode = !moveMode"
+          >
+            <AppIcon name="move" :size="18" :stroke="2" />
+          </button>
+          <button
+            v-if="canEdit && hasManual"
+            class="zoom__btn"
+            :aria-label="t('editor.move.reset')"
+            :title="t('editor.move.reset')"
+            @click="resetLayout"
+          >
+            <AppIcon name="autoLayout" :size="18" :stroke="2" />
+          </button>
         </div>
+        <Transition name="fade">
+          <div v-if="moveMode" class="move-banner material" role="status">
+            <span>{{ t('editor.move.banner') }}</span>
+            <button class="btn btn-sm btn-primary btn-pill" @click="moveMode = false">{{ t('editor.move.done') }}</button>
+          </div>
+        </Transition>
 
         <div v-if="!persons.length" class="canvas__empty card">
           <AppIcon name="people" :size="36" :stroke="1.6" class="muted" />
@@ -454,7 +549,7 @@ watch(
           <button v-if="canEdit" class="btn btn-primary btn-pill" @click="personDialog = {}">{{ t('editor.addFirst') }}</button>
         </div>
         <Transition name="fade">
-          <p v-if="persons.length && !selected && showHint" class="canvas__hint material">
+          <p v-if="persons.length && !selected && showHint && !moveMode" class="canvas__hint material">
             <span class="hint-long">{{ canEdit ? t('editor.hintEdit') : t('editor.hint') }}</span>
             <span class="hint-short">{{ t('editor.hint') }}</span>
           </p>
@@ -675,6 +770,39 @@ watch(
 }
 .zoom__btn:hover {
   background: var(--c-fill);
+}
+.zoom__btn--on,
+.zoom__btn--on:hover {
+  background: var(--c-primary);
+  color: var(--c-on-primary);
+}
+.move-banner {
+  position: absolute;
+  top: calc(70px + var(--safe-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 6px 6px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--c-border);
+  box-shadow: var(--shadow-sm);
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+/* Las personas se pueden arrastrar */
+.canvas :deep(.vue-flow__node.draggable) {
+  cursor: grab;
+}
+.canvas :deep(.vue-flow__node.dragging) {
+  cursor: grabbing;
+  z-index: 1000 !important;
+}
+.canvas :deep(.vue-flow__node.dragging .pnode) {
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.22);
+  transform: scale(1.03);
 }
 .minimap {
   display: block;

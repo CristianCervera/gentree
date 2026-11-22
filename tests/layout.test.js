@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { layoutFamily, PERSON_W } from '../src/utils/family.js';
+import { layoutFamily, positionedLayout, PERSON_W } from '../src/utils/family.js';
 
 const P = (id) => ({ id, name: id, firstSurname: '', secondSurname: '', description: '', photoUrl: null });
 const par = (a, b) => ({ id: `${a}>${b}`, type: 'parent', personAId: a, personBId: b });
@@ -145,5 +145,27 @@ describe('orden de los hermanos por edad', () => {
 
   it('también en la siguiente generación', () => {
     expect(x.kidC2).toBeLessThan(x.kidC1);
+  });
+});
+
+describe('posiciones manuales (personas arrastradas)', () => {
+  const people = ['dad', 'mom', 'kid'];
+  const rels = [cpl('dad', 'mom'), par('dad', 'kid'), par('mom', 'kid')];
+  const base = layoutFamily(people.map(P), rels);
+
+  it('sin posiciones manuales no cambia nada', () => {
+    expect(positionedLayout(base, new Map())).toBe(base);
+  });
+
+  it('mueve la persona y las líneas la siguen', () => {
+    const moved = positionedLayout(base, new Map([['kid', { x: 900, y: 700 }]]));
+    expect(moved.nodes.find((n) => n.id === 'kid').position).toEqual({ x: 900, y: 700 });
+    const fam = moved.edges.find((e) => e.data.children);
+    expect(fam.data.children).toContain(`M${900 + PERSON_W / 2},`);
+    expect(fam.data.children).toContain('V700');
+    // La pareja sigue unida aunque una tarjeta quede algo más alta
+    const mom = base.nodes.find((n) => n.id === 'mom').position;
+    const shifted = positionedLayout(base, new Map([['mom', { x: mom.x, y: mom.y - 40 }]]));
+    expect(shifted.edges.find((e) => e.data.couple).data.couple).toMatch(/^M[\d.]+,[\d.]+ H[\d.]+ V[\d.]+ H[\d.]+$/);
   });
 });
