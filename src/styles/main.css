@@ -61,7 +61,7 @@
   color-scheme: light;
   font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
     sans-serif;
-  font-size: 16px;
+  font-size: calc(16px * var(--text-scale, 1));
   line-height: 1.47;
   letter-spacing: -0.01em;
   color: var(--c-text);
@@ -647,7 +647,7 @@ a.row-item:hover {
 @media (max-width: 767px) {
   :root {
     --tabbar-h: calc(56px + var(--safe-bottom));
-    font-size: 17px;
+    font-size: calc(17px * var(--text-scale, 1));
   }
   .page {
     padding: calc(16px + var(--safe-top)) 16px calc(32px + var(--tabbar-h));
@@ -791,4 +791,14 @@ html.modal-open body {
 }
 .switch:checked::after {
   transform: translateX(20px);
+}
+
+/* Fondo del árbol personalizable (Ajustes › Apariencia). Puntos es el predeterminado. */
+html[data-canvas='grid'] .canvas {
+  background-image: linear-gradient(var(--c-dots) 1px, transparent 1px),
+    linear-gradient(90deg, var(--c-dots) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+html[data-canvas='plain'] .canvas {
+  background-image: none;
 }
