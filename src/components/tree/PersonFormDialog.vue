@@ -99,14 +99,13 @@ const showExtramarital = computed(() =>
   editing.value ? props.hasParents : props.relation === 'child' || props.relation === 'sibling',
 );
 // Nombre, sexo y fecha de nacimiento son obligatorios
-const complete = computed(() => Boolean(form.name.trim() && form.sex && form.birthDate));
+const complete = computed(() => Boolean(form.name.trim() && form.sex));
 // Campos obligatorios que faltan (en orden). Tras intentar guardar se señalan y se explica qué falta.
 const triedSubmit = ref(false);
 const missing = computed(() =>
   [
     !form.name.trim() && { key: 'name', id: 'pname', label: t('person.form.missingName') },
     !form.sex && { key: 'sex', id: 'psex-first', label: t('person.form.missingSex') },
-    !form.birthDate && { key: 'birthDate', id: 'pbirth', label: t('person.form.missingBirth') },
   ].filter(Boolean),
 );
 const isMissing = (key) => triedSubmit.value && missing.value.some((m) => m.key === key);
@@ -309,10 +308,9 @@ async function submit() {
         </div>
         <p v-if="isMissing('sex')" class="field-error">{{ t('person.form.errorSex') }}</p>
       </div>
-      <div class="field" :class="{ 'field--invalid': isMissing('birthDate') }">
-        <label for="pbirth">{{ t('person.form.birthDate') }}<span class="req" aria-hidden="true">*</span></label>
-        <DateOrYearInput id="pbirth" v-model="form.birthDate" required :max="form.deathDate" />
-        <p v-if="isMissing('birthDate')" class="field-error">{{ t('person.form.errorBirth') }}</p>
+      <div class="field">
+        <label for="pbirth">{{ t('person.form.birthDate') }} <span class="hint">({{ t('common.optional') }})</span></label>
+        <DateOrYearInput id="pbirth" v-model="form.birthDate" :max="form.deathDate" />
       </div>
       <label class="switch-row">
         <span>{{ t('person.form.deceased') }}</span>

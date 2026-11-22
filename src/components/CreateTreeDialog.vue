@@ -43,7 +43,6 @@ const missing = computed(() =>
     !form.name.trim() && { key: 'treeName', id: 'tname', label: t('person.form.missingTreeName') },
     !form.person.name.trim() && { key: 'name', id: 'rname', label: t('person.form.missingName') },
     !form.person.sex && { key: 'sex', id: 'rsex-first', label: t('person.form.missingSex') },
-    !form.person.birthDate && { key: 'birthDate', id: 'rbirth', label: t('person.form.missingBirth') },
   ].filter(Boolean),
 );
 const isMissing = (key) => triedSubmit.value && missing.value.some((m) => m.key === key);
@@ -130,10 +129,9 @@ async function submit() {
           </div>
           <p v-if="isMissing('sex')" class="field-error">{{ t('person.form.errorSex') }}</p>
         </div>
-        <div class="field" :class="{ 'field--invalid': isMissing('birthDate') }">
-          <label for="rbirth">{{ t('person.form.birthDate') }}<span class="req" aria-hidden="true">*</span></label>
-          <DateOrYearInput id="rbirth" v-model="form.person.birthDate" required />
-          <p v-if="isMissing('birthDate')" class="field-error">{{ t('person.form.errorBirth') }}</p>
+        <div class="field">
+          <label for="rbirth">{{ t('person.form.birthDate') }} <span class="hint">({{ t('common.optional') }})</span></label>
+          <DateOrYearInput id="rbirth" v-model="form.person.birthDate" />
         </div>
         <div class="field">
           <label for="rdesc">{{ t('person.form.description') }} <span class="hint">({{ t('common.optional') }})</span></label>
