@@ -290,3 +290,38 @@ describe('tres parejas: la menos importante por fuera', () => {
     expect(lover.data.couple).toMatch(/^M[\d.]+,[\d.]+ V[\d.]+ H[\d.]+ V[\d.]+$/);
   });
 });
+
+describe('hermanos sin padres en el árbol', () => {
+  const sib = (a, b) => ({ id: `${a}=${b}`, type: 'sibling', personAId: a, personBId: b });
+
+  it('quedan en la misma fila, juntos, por edad y unidos por una línea', () => {
+    const persons = [
+      { ...P('ana'), birthDate: '1990-01-01' }, { ...P('luis'), birthDate: '1985-01-01' }, { ...P('eva'), birthDate: '1995-01-01' },
+      P('esposo'), P('hijo'),
+    ];
+    const rels = [sib('ana', 'luis'), sib('luis', 'eva'), cpl('ana', 'esposo'), par('ana', 'hijo'), par('esposo', 'hijo')];
+    const { nodes, edges } = layoutFamily(persons, rels);
+    const at = Object.fromEntries(nodes.map((n) => [n.id, n.position]));
+    expect(at.ana.y).toBe(at.luis.y);
+    expect(at.eva.y).toBe(at.luis.y);
+    expect(at.hijo.y).toBeGreaterThan(at.ana.y);
+    // De mayor a menor
+    expect(at.luis.x).toBeLessThan(at.ana.x);
+    expect(at.ana.x).toBeLessThan(at.eva.x);
+    noOverlaps(at);
+    // Línea por encima que baja a cada uno
+    const bar = edges.find((e) => e.id.startsWith('siblings:'));
+    for (const id of ['ana', 'luis', 'eva']) expect(bar.data.children).toContain(`M${at[id].x + PERSON_W / 2},`);
+    expect(bar.data.couple).toBeNull();
+  });
+
+  it('la ficha los muestra como hermanos (y solo la relación directa se puede quitar)', async () => {
+    const { getRelatives } = await import('../src/utils/family.js');
+    const persons = ['ana', 'luis', 'eva'].map(P);
+    const rels = [sib('ana', 'luis'), sib('luis', 'eva')];
+    const r = getRelatives('ana', persons, rels);
+    expect(r.siblings.map((s) => s.person.id).sort()).toEqual(['eva', 'luis']);
+    expect(r.siblings.find((s) => s.person.id === 'luis').relId).toBe('ana=luis');
+    expect(r.siblings.find((s) => s.person.id === 'eva').relId).toBeUndefined();
+  });
+});

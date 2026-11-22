@@ -32,7 +32,9 @@ async function submit() {
       ? { type: 'parent', personAId: me, personBId: otherId.value }
       : kind.value === 'childOf'
         ? { type: 'parent', personAId: otherId.value, personBId: me }
-        : { type: 'partner', personAId: me, personBId: otherId.value };
+        : kind.value === 'siblingOf'
+          ? { type: 'sibling', personAId: me, personBId: otherId.value }
+          : { type: 'partner', personAId: me, personBId: otherId.value };
   try {
     await treesApi.addRelationship(props.treeId, body);
     emit('saved');
@@ -55,6 +57,7 @@ async function submit() {
           <label><input v-model="kind" type="radio" value="parentOf" /> {{ t('person.link.parentOf') }}</label>
           <label><input v-model="kind" type="radio" value="childOf" /> {{ t('person.link.childOf') }}</label>
           <label><input v-model="kind" type="radio" value="partnerOf" /> {{ t('person.link.partnerOf') }}</label>
+          <label><input v-model="kind" type="radio" value="siblingOf" /> {{ t('person.link.siblingOf') }}</label>
         </div>
       </div>
       <div class="field">
