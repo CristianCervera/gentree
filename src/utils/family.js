@@ -69,9 +69,10 @@ export function buildUnions(persons, relationships) {
 // Separaciones del dibujo (px)
 const COUPLE_GAP = 40; // entre miembros de una pareja (deja ver el trazo que los une)
 const UNION_GAP = 88; // pareja con fechas o expareja: espacio para los años y la marca «//»
-const GROUP_GAP = 56; // entre parejas/personas de una misma generación
+const GROUP_GAP = 72; // entre hermanos (y sus parejas) de una misma familia
 const CLUSTER_GAP = 72; // extra entre familias distintas (grupos de hermanos)
 const RANK_GAP = 96; // entre generaciones (espacio para las líneas)
+const FAMILY_GAP = 168; // entre familias distintas de una misma generación (más del doble que entre hermanos)
 
 /**
  * Calcula nodos y aristas posicionados para Vue Flow con reglas de árbol genealógico:
@@ -194,6 +195,10 @@ export function layoutFamily(persons, relationships, { rootId = null } = {}) {
   }
   dagre.layout(g, { constraints });
 
+  // dagre decide las generaciones (filas); el orden y la posición horizontal se calculan por familias
+  const siblingOrder = (a, b) => compareBirth(birthOf.get(bloodMember(a)), birthOf.get(bloodMember(b)));
+  arrangeByFamilies({ g, groups, groupOf, unions, groupWidth, gapBetween, parentsOf, siblingOrder });
+
   /* 3. Posiciones de cada persona dentro de su bloque */
   const pos = new Map();
   const place = (grp) => {
@@ -251,6 +256,131 @@ export function positionedLayout(base, overrides) {
   for (const [id, p] of overrides) if (pos.has(id)) pos.set(id, p);
   const nodes = base.nodes.map((n) => (overrides.has(n.id) ? { ...n, position: pos.get(n.id) } : n));
   return { ...base, nodes, edges: familyEdges(base.unions, pos, base.extramarital) };
+}
+
+const mean = (xs) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
+
+/**
+ * Coloca en horizontal los bloques (personas y parejas) de cada generación pensando en familias:
+ * - los hijos de cada unión forman una unidad (por edad) centrada bajo sus padres;
+ * - quien no tiene padres en el árbol (p. ej. los suegros) se centra sobre sus hijos;
+ * - entre familias distintas queda FAMILY_GAP, el doble que entre hermanos.
+ * Se recorre el árbol de arriba abajo y de abajo arriba varias veces hasta estabilizarse. En cada fila,
+ * las unidades se ordenan por su posición deseada y se colocan sin solaparse moviéndolas lo mínimo
+ * (regresión isotónica: «pool adjacent violators»).
+ */
+function arrangeByFamilies({ g, groups, groupOf, unions, groupWidth, gapBetween, parentsOf, siblingOrder }) {
+  const X = new Map(groups.map((gr) => [gr.id, g.node(gr.id).x]));
+  const ys = [...new Set(groups.map((gr) => g.node(gr.id).y))].sort((a, b) => a - b);
+  const byRank = ys.map((y) => groups.filter((gr) => g.node(gr.id).y === y));
+
+  const memberCenter = (m) => {
+    const gr = groupOf.get(m);
+    let x = X.get(gr.id) - groupWidth(gr) / 2;
+    for (let i = 0; i < gr.members.length; i++) {
+      if (i) x += gapBetween(gr.members[i - 1], gr.members[i]);
+      if (gr.members[i] === m) return x + PERSON_W / 2;
+      x += PERSON_W;
+    }
+    return X.get(gr.id);
+  };
+  const unionByCluster = new Map(unions.map((u) => [`family:${u.id}`, u]));
+  const junction = (u) => mean(u.parents.map(memberCenter));
+  // Hijos de quien no tiene padres en el árbol. Los que forman su propia familia debajo le siguen a él,
+  // así que para colocarlo cuentan los que están en otra familia (p. ej. el hijo casado con alguien del árbol)
+  const rootChildren = new Map();
+  for (const u of unions) {
+    for (const p of u.parents) {
+      const from = groupOf.get(p).id;
+      if (!rootChildren.has(from)) rootChildren.set(from, { own: [], elsewhere: [] });
+      for (const c of u.children) {
+        if (groupOf.get(c).id === from) continue;
+        const own = g.parent(groupOf.get(c).id) === `family:${u.id}`;
+        rootChildren.get(from)[own ? 'own' : 'elsewhere'].push(c);
+      }
+    }
+  }
+  const childrenCenter = (gr) => {
+    const kids = rootChildren.get(gr.id);
+    if (!kids) return null;
+    const list = kids.elsewhere.length ? kids.elsewhere : kids.own;
+    return list.length ? mean(list.map(memberCenter)) : null;
+  };
+
+  function arrangeRank(blocks) {
+    const sorted = [...blocks].sort((a, b) => X.get(a.id) - X.get(b.id));
+    // Unidades: los hermanos de una misma unión juntos (en su orden, que ya es por edad); el resto, sueltos
+    const units = [];
+    const byCluster = new Map();
+    for (const gr of sorted) {
+      const cluster = g.parent(gr.id);
+      const fam = cluster && unionByCluster.get(cluster);
+      if (fam && fam.parents.length) {
+        if (!byCluster.has(cluster)) {
+          const unit = { fam, blocks: [] };
+          byCluster.set(cluster, unit);
+          units.push(unit);
+        }
+        byCluster.get(cluster).blocks.push(gr);
+      } else units.push({ blocks: [gr] });
+    }
+    for (const [i, u] of units.entries()) {
+      if (u.fam) u.blocks.sort(siblingOrder); // hermanos de mayor a menor
+      u.width = u.blocks.reduce((w, b) => w + groupWidth(b), 0) + GROUP_GAP * (u.blocks.length - 1);
+      const current = mean(u.blocks.map((b) => X.get(b.id)));
+      const wanted = u.fam ? junction(u.fam) : mean(u.blocks.map(childrenCenter).filter((x) => x !== null));
+      u.key = wanted ?? current;
+      u.index = i;
+    }
+    units.sort((a, b) => a.key - b.key || a.index - b.index);
+
+    // Posiciones lo más cerca posible de las deseadas, en orden y sin solaparse
+    const slack = [0];
+    for (let i = 1; i < units.length; i++) slack.push(slack[i - 1] + (units[i - 1].width + units[i].width) / 2 + FAMILY_GAP);
+    const pools = [];
+    units.forEach((u, i) => {
+      pools.push({ sum: u.key - slack[i], n: 1 });
+      while (pools.length > 1 && pools.at(-2).sum / pools.at(-2).n > pools.at(-1).sum / pools.at(-1).n) {
+        const top = pools.pop();
+        pools.at(-1).sum += top.sum;
+        pools.at(-1).n += top.n;
+      }
+    });
+    let i = 0;
+    for (const pool of pools) {
+      const value = pool.sum / pool.n;
+      for (let k = 0; k < pool.n; k++, i++) {
+        const u = units[i];
+        let x = value + slack[i] - u.width / 2;
+        for (const b of u.blocks) {
+          X.set(b.id, x + groupWidth(b) / 2);
+          x += groupWidth(b) + GROUP_GAP;
+        }
+      }
+    }
+  }
+
+  // En parejas, quien tiene a sus padres en el árbol va hacia el lado de sus padres
+  const orientCouples = () => {
+    for (const gr of groups) {
+      if (gr.members.length !== 2) continue;
+      const [a, b] = gr.members;
+      const pc = (m) => (parentsOf.has(m) ? mean(parentsOf.get(m).map(memberCenter)) : null);
+      const pa = pc(a);
+      const pb = pc(b);
+      const mid = X.get(gr.id);
+      const leftFirst = pa !== null && pb !== null ? pa <= pb : pa !== null ? pa <= mid + 1 : pb !== null ? !(pb <= mid + 1) : true;
+      if (!leftFirst) gr.members.reverse();
+    }
+  };
+
+  for (let iter = 0; iter < 4; iter++) {
+    byRank.forEach(arrangeRank); // de arriba abajo: los hijos bajo sus padres
+    [...byRank].reverse().forEach(arrangeRank); // de abajo arriba: quien no tiene padres, sobre sus hijos
+    orientCouples();
+  }
+  byRank.forEach(arrangeRank);
+  for (const gr of groups) g.node(gr.id).x = X.get(gr.id);
 }
 
 /** Orden por fecha de nacimiento (más antigua primero); las desconocidas van al final. */
