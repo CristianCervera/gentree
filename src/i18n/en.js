@@ -60,10 +60,16 @@ export default {
     },
   },
   editor: {
+    move: {
+      mode: 'Move people', banner: 'Drag people to place them', done: 'Done',
+      reset: 'Arrange automatically', resetTitle: 'Arrange the tree automatically?',
+      resetMsg: 'Everyone you’ve moved will go back to the position GenTree gives them.',
+      backToPlace: 'Back to its place',
+    },
     loading: 'Loading tree…', loadFailed: 'Could not load the tree', backToTrees: 'Back to my trees',
     ownedBy: 'by {name}', fitView: 'Fit', fitViewTitle: 'Show the whole tree', person: 'Person', share: 'Share',
     empty: 'This tree is empty.', addFirst: 'Add the first person',
-    hint: 'Tap a person to see their details.', hintEdit: 'Tap a person to see their details and add relatives.',
+    hint: 'Tap a person to see their details.', hintEdit: 'Click a person to see their details and add relatives, or drag them to move them.',
     added: '{name} added to the tree', linked: 'Relationship created', removed: '{name} deleted',
     confirmDeletePerson: 'Delete {name} from the tree? Their relationships will also be removed.',
     accessLost: 'You no longer have access to this tree',

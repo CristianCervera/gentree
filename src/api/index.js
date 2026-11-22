@@ -33,6 +33,7 @@ export const treesApi = {
   get: (id) => data(http.get(`/trees/${id}`)),
   update: (id, body) => data(http.patch(`/trees/${id}`, body)),
   remove: (id) => http.delete(`/trees/${id}`),
+  layout: (id, body) => data(http.patch(`/trees/${id}/layout`, body)),
 
   shares: (id) => data(http.get(`/trees/${id}/shares`)),
   share: (id, userId, role) => data(http.post(`/trees/${id}/shares`, { userId, role })),

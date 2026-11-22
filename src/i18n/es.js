@@ -60,10 +60,16 @@ export default {
     },
   },
   editor: {
+    move: {
+      mode: 'Mover personas', banner: 'Arrastra a las personas para colocarlas', done: 'Listo',
+      reset: 'Ordenar automáticamente', resetTitle: '¿Ordenar el árbol automáticamente?',
+      resetMsg: 'Todas las personas que has movido volverán a la posición que les da GenTree.',
+      backToPlace: 'Volver a su sitio',
+    },
     loading: 'Cargando árbol…', loadFailed: 'No se pudo cargar el árbol', backToTrees: 'Volver a mis árboles',
     ownedBy: 'de {name}', fitView: 'Ver todo', fitViewTitle: 'Ver todo el árbol', person: 'Persona', share: 'Compartir',
     empty: 'Este árbol está vacío.', addFirst: 'Añadir la primera persona',
-    hint: 'Pulsa sobre una persona para ver su ficha.', hintEdit: 'Pulsa sobre una persona para ver su ficha y añadir familiares.',
+    hint: 'Pulsa sobre una persona para ver su ficha.', hintEdit: 'Pulsa sobre una persona para ver su ficha y añadir familiares, o arrástrala para moverla.',
     added: '{name} añadido al árbol', linked: 'Relación creada', removed: '{name} eliminado',
     confirmDeletePerson: '¿Eliminar a {name} del árbol? También se borrarán sus relaciones.',
     accessLost: 'Ya no tienes acceso a este árbol',
