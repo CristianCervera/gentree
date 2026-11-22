@@ -54,6 +54,8 @@ La API vive en el repositorio [`gentree-back`](https://github.com/CristianCerver
   todos y pasan a ser hermanos «normales».
 - **Apellidos que cambian en cadena:** al cambiar el apellido de alguien, si otras personas lo llevan por herencia
   (padres, hermanos, hijos, abuelos, tíos, primos…) se pregunta si cambiarlo también en ellas o solo en esa persona.
+- **Fecha de nacimiento exacta o solo el año:** útil para antepasados. Con solo el año, la edad se muestra
+  aproximada («~95 años») y en la ficha «Nació en 1931».
 - **Mover personas en el árbol:** basta con arrastrarlas (en móvil, activando antes el modo «Mover» del panel
   de zoom, para que arrastrar siga desplazando el lienzo). Las líneas siguen a la tarjeta y la posición se guarda en
   el árbol para todos. «Volver a su sitio» (menú contextual) o «Ordenar automáticamente» deshacen los cambios.

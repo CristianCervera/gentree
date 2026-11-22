@@ -6,6 +6,7 @@ import { treesApi } from '@/api/index.js';
 import { assetUrl, errorMessage } from '@/api/http.js';
 import { fullName, personInitials, suggestSurnames } from '@/utils/names.js';
 import UnionFields from './UnionFields.vue';
+import BirthDateInput from '@/components/BirthDateInput.vue';
 import AppIcon from '@/components/AppIcon.vue';
 import { confirmDialog } from '@/services/confirm.js';
 
@@ -94,6 +95,8 @@ const SEXES = [
   { value: 'female', label: 'person.sex.female' },
 ];
 const today = new Date().toISOString().slice(0, 10);
+// Mínimo para la fecha de fallecimiento (con solo el año de nacimiento, el 1 de enero de ese año)
+const birthMin = computed(() => (form.birthDate.length === 4 ? `${form.birthDate}-01-01` : form.birthDate || '1000-01-01'));
 // «Fuera del matrimonio» solo tiene sentido para alguien con (o a punto de tener) progenitores
 const showExtramarital = computed(() =>
   editing.value ? props.hasParents : props.relation === 'child' || props.relation === 'sibling',
@@ -270,7 +273,7 @@ async function submit() {
       </div>
       <div class="field">
         <label for="pbirth">{{ t('person.form.birthDate') }} *</label>
-        <input id="pbirth" v-model="form.birthDate" type="date" required :max="form.deathDate || today" min="1000-01-01" />
+        <BirthDateInput id="pbirth" v-model="form.birthDate" required :max="form.deathDate" />
       </div>
       <label class="switch-row">
         <span>{{ t('person.form.deceased') }}</span>
@@ -278,7 +281,7 @@ async function submit() {
       </label>
       <div v-if="form.deceased" class="field">
         <label for="pdeath">{{ t('person.form.deathDate') }} <span class="hint">({{ t('common.optional') }})</span></label>
-        <input id="pdeath" v-model="form.deathDate" type="date" :min="form.birthDate || '1000-01-01'" :max="today" />
+        <input id="pdeath" v-model="form.deathDate" type="date" :min="birthMin" :max="today" />
       </div>
       <div class="field">
         <label for="pdesc">{{ t('person.form.description') }}</label>

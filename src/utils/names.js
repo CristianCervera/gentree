@@ -75,6 +75,7 @@ export const normalize = (s) =>
 /** Fecha de nacimiento legible ("12 de marzo de 1990" / "March 12, 1990"). */
 export function formatDate(iso, locale = 'es') {
   if (!iso) return '';
+  if (isYearOnly(iso)) return iso;
   const [y, m, d] = iso.split('-').map(Number);
   return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 }
@@ -82,8 +83,16 @@ export function formatDate(iso, locale = 'es') {
 export const birthYear = (p) => (p?.birthDate ? p.birthDate.slice(0, 4) : '');
 
 /** Años cumplidos entre dos fechas AAAA-MM-DD (por defecto, hasta hoy). */
+/** ¿La fecha es solo un año («1990»)? Las fechas de nacimiento pueden ser exactas o solo el año. */
+export const isYearOnly = (d) => /^\d{4}$/.test(d || '');
+
+/** Edad en años entre dos fechas. Con solo el año de nacimiento es aproximada (diferencia de años). */
 export function ageBetween(from, to = new Date().toISOString().slice(0, 10)) {
   if (!from || !to) return null;
+  if (isYearOnly(from)) {
+    const n = Number(to.slice(0, 4)) - Number(from);
+    return n >= 0 ? n : null;
+  }
   const [y1, m1, d1] = from.split('-').map(Number);
   const [y2, m2, d2] = to.split('-').map(Number);
   let age = y2 - y1;
@@ -116,11 +125,13 @@ export function lifeSpan(p) {
  */
 export function lifeLabel(p, today = new Date().toISOString().slice(0, 10)) {
   if (!p) return null;
+  // Con solo el año de nacimiento la edad es aproximada (puede ser un año menos)
+  const approx = isYearOnly(p.birthDate);
   if (p.deceased || p.deathDate) {
     const n = p.birthDate && p.deathDate ? ageBetween(p.birthDate, p.deathDate) : null;
-    return n !== null ? { kind: 'span', text: lifeSpan(p), n } : { kind: 'span', text: lifeSpan(p) };
+    return n !== null ? { kind: 'span', text: lifeSpan(p), n, approx } : { kind: 'span', text: lifeSpan(p) };
   }
   if (!p.birthDate) return null;
   const n = ageBetween(p.birthDate, today);
-  return n !== null && n <= MAX_PLAUSIBLE_AGE ? { kind: 'age', n } : { kind: 'span', text: lifeSpan(p) };
+  return n !== null && n <= MAX_PLAUSIBLE_AGE ? { kind: 'age', n, approx } : { kind: 'span', text: lifeSpan(p) };
 }

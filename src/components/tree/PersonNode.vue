@@ -17,8 +17,10 @@ const full = computed(() => fullName(person.value));
 const life = computed(() => {
   const l = lifeLabel(person.value);
   if (!l) return null;
-  if (l.kind === 'age') return { text: t('person.age', l.n), title: '' };
-  return { text: l.text, title: l.n !== undefined ? t('person.lived', l.n) : '' };
+  // Edad aproximada (solo se conoce el año de nacimiento): «~36 años»
+  const n = (x) => ({ n: l.approx ? `~${x}` : x });
+  if (l.kind === 'age') return { text: t('person.age', n(l.n), l.n), title: l.approx ? t('person.approxAge') : '' };
+  return { text: l.text, title: l.n !== undefined ? t('person.lived', n(l.n), l.n) : '' };
 });
 
 /* Menú contextual: clic derecho o pulsación larga (táctil) */
