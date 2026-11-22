@@ -74,7 +74,7 @@ export default {
   },
   person: {
     noDescription: 'No description.',
-    sex: { unknown: 'Not set', female: 'Female', male: 'Male', other: 'Other' },
+    sex: { female: 'Female', male: 'Male' },
     bornOn: 'Born {date}',
     diedOn: 'Died {date}',
     diedAged: 'aged {n}',

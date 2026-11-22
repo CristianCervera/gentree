@@ -74,7 +74,7 @@ export default {
   },
   person: {
     noDescription: 'Sin descripción.',
-    sex: { unknown: 'Sin indicar', female: 'Mujer', male: 'Hombre', other: 'Otro' },
+    sex: { female: 'Mujer', male: 'Hombre' },
     bornOn: 'Nació el {date}',
     diedOn: 'Falleció el {date}',
     diedAged: 'con {n} año | con {n} años',
