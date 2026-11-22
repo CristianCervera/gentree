@@ -14,7 +14,7 @@ const props = defineProps({
   isRoot: Boolean,
   canEdit: Boolean,
 });
-const emit = defineEmits(['close', 'select', 'edit', 'add', 'link', 'unlink', 'make-root', 'delete', 'drag-start', 'toggle-size']);
+const emit = defineEmits(['close', 'select', 'edit', 'add', 'link', 'unlink', 'edit-union', 'make-root', 'delete', 'drag-start', 'toggle-size']);
 
 const { t, locale } = useI18n();
 const relatives = computed(() => getRelatives(props.person.id, props.persons, props.relationships));
@@ -28,6 +28,14 @@ const age = computed(() => {
   const a = ageBetween(p.birthDate);
   return a !== null && a <= MAX_PLAUSIBLE_AGE ? a : null;
 });
+
+/** «Expareja · boda en 1985 · divorcio en 1995» */
+function unionText(u) {
+  const parts = [t(`union.${u.status || 'current'}`)];
+  if (u.marriageDate) parts.push(t('union.weddingIn', { year: u.marriageDate.slice(0, 4) }));
+  if (u.divorceDate) parts.push(t('union.divorceIn', { year: u.divorceDate.slice(0, 4) }));
+  return parts.join(' · ');
+}
 
 const ADD = computed(() => [
   { relation: 'parent', icon: 'parent', color: '#0A84FF', disabled: relatives.value.parents.length >= 2 },
@@ -133,8 +141,18 @@ const groups = computed(() =>
               <UserAvatar :name="fullName(r.person)" :src="r.person.photoUrl" :size="34" />
               <span class="row-item__body">
                 <span class="row-item__title">{{ fullName(r.person) }}</span>
-                <span v-if="r.person.description" class="row-item__subtitle">{{ r.person.description }}</span>
+                <span v-if="r.union" class="row-item__subtitle" >{{ unionText(r.union) }}</span>
+                <span v-else-if="r.person.description" class="row-item__subtitle">{{ r.person.description }}</span>
               </span>
+            </button>
+            <button
+              v-if="canEdit && r.union"
+              class="icon-btn icon-btn--sm"
+              :aria-label="`${t('union.title')}: ${fullName(r.person)}`"
+              :title="t('union.title')"
+              @click="emit('edit-union', r)"
+            >
+              <AppIcon name="pencil" :size="15" :stroke="2" />
             </button>
             <button
               v-if="canEdit && g.removable"

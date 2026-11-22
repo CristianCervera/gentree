@@ -29,13 +29,21 @@ export function buildUnions(persons, relationships) {
   }
   for (const [childId, parents] of parentsOf) unionFor(parents).children.push(childId);
   for (const r of relationships) {
-    if (r.type === 'partner' && ids.has(r.personAId) && ids.has(r.personBId)) unionFor([r.personAId, r.personBId]);
+    if (r.type === 'partner' && ids.has(r.personAId) && ids.has(r.personBId)) {
+      unionFor([r.personAId, r.personBId]).partner = {
+        relId: r.id,
+        status: r.status || 'current',
+        marriageDate: r.marriageDate || null,
+        divorceDate: r.divorceDate || null,
+      };
+    }
   }
   return [...unions.values()];
 }
 
 // Separaciones del dibujo (px)
 const COUPLE_GAP = 40; // entre miembros de una pareja (deja ver el trazo que los une)
+const UNION_GAP = 88; // pareja con fechas o expareja: espacio para los años y la marca «//»
 const GROUP_GAP = 56; // entre parejas/personas de una misma generación
 const CLUSTER_GAP = 72; // extra entre familias distintas (grupos de hermanos)
 const RANK_GAP = 96; // entre generaciones (espacio para las líneas)
@@ -91,7 +99,14 @@ export function layoutFamily(persons, relationships, { rootId = null } = {}) {
     members.forEach((m) => groupOf.set(m, group));
     groups.push(group);
   }
-  const groupWidth = (g) => g.members.length * PERSON_W + (g.members.length - 1) * COUPLE_GAP;
+  // Separación entre dos miembros contiguos de un bloque: más ancha si su unión lleva fechas o es expareja
+  const unionByPair = new Map(unions.map((u) => [u.parents.join('|'), u]));
+  const gapBetween = (a, b) => {
+    const info = unionByPair.get([a, b].sort().join('|'))?.partner;
+    return info && (info.status === 'ex' || info.marriageDate || info.divorceDate) ? UNION_GAP : COUPLE_GAP;
+  };
+  const groupWidth = (g) =>
+    g.members.reduce((w, m, i) => w + PERSON_W + (i ? gapBetween(g.members[i - 1], m) : 0), 0);
 
   /* 2. Grafo para dagre: bloques como nodos y familias (hermanos) como clústeres */
   const g = new dagre.graphlib.Graph({ compound: true });
@@ -127,6 +142,17 @@ export function layoutFamily(persons, relationships, { rootId = null } = {}) {
       constraints.push({ left: groupOf.get(siblings[i - 1]).id, right: groupOf.get(siblings[i]).id });
     }
   }
+  // Bloques con varias parejas (p. ej. Pedro–Ana–Luis–Eva): los hijos de cada unión, en el mismo
+  // orden que las uniones dentro del bloque, para que cada uno quede bajo sus progenitores
+  for (const grp of groups) {
+    if (grp.members.length < 3) continue;
+    const idx = (m) => grp.members.indexOf(m);
+    const clusters = unions
+      .filter((u) => u.parents.every((p) => groupOf.get(p) === grp) && g.hasNode(`family:${u.id}`))
+      .map((u) => ({ id: `family:${u.id}`, at: u.parents.reduce((sum, p) => sum + idx(p), 0) / u.parents.length }))
+      .sort((x, y) => x.at - y.at);
+    for (let i = 1; i < clusters.length; i++) constraints.push({ left: clusters[i - 1].id, right: clusters[i].id });
+  }
   dagre.layout(g, { constraints });
 
   /* 3. Posiciones de cada persona dentro de su bloque */
@@ -134,10 +160,11 @@ export function layoutFamily(persons, relationships, { rootId = null } = {}) {
   const place = (grp) => {
     const n = g.node(grp.id);
     let x = n.x - groupWidth(grp) / 2;
-    for (const m of grp.members) {
+    grp.members.forEach((m, i) => {
+      if (i) x += gapBetween(grp.members[i - 1], m);
       pos.set(m, { x, y: n.y - PERSON_H / 2 });
-      x += PERSON_W + COUPLE_GAP;
-    }
+      x += PERSON_W;
+    });
   };
   groups.forEach(place);
   // En parejas, quien tiene padres en el árbol va hacia el lado de sus padres (y de sus hermanos);
@@ -226,6 +253,16 @@ function familyEdges(unions, pos) {
         const d = Math.abs(yl - yr) < 1 ? `M${x1},${yl} H${x2}` : `M${x1},${yl} H${mx} V${yr} H${x2}`;
         fam.couple = { d, cx: mx, y: Math.max(yl, yr) };
         fam.junction = { x: mx, y: Math.max(yl, yr) };
+        const info = u.partner;
+        if (info?.status === 'ex') {
+          // Marca de divorcio «//» sobre el trazo, a un lado del punto del que bajan los hijos
+          const sx = x1 + Math.min(22, (x2 - x1) * 0.28);
+          fam.couple.slashes = `M${sx - 5},${yl + 6} L${sx - 1},${yl - 6} M${sx + 1},${yl + 6} L${sx + 5},${yl - 6}`;
+        }
+        const year = (d) => (d ? d.slice(0, 4) : null);
+        if (info && (info.marriageDate || info.divorceDate)) {
+          fam.couple.label = { x: mx, y: Math.min(yl, yr) - 12, marriage: year(info.marriageDate), divorce: year(info.divorceDate) };
+        }
       } else {
         const y = Math.max(bottom(l), bottom(r)) + 16;
         fam.couple = { d: `M${cx(l)},${bottom(l)} V${y} H${cx(r)} V${bottom(r)}`, cx: (cx(l) + cx(r)) / 2, y };
@@ -290,6 +327,9 @@ function familyEdges(unions, pos) {
       focusable: false,
       data: {
         couple: f.couple?.d || null,
+        ex: f.u.partner?.status === 'ex',
+        slashes: f.couple?.slashes || null,
+        label: f.couple?.label || null,
         children: children[0] || null,
         dot: f.couple && f.kids.length ? f.junction : null,
       },
@@ -301,6 +341,21 @@ function familyEdges(unions, pos) {
 /** Ordena los miembros de un bloque: quien tiene más parejas en el centro, el resto a los lados. */
 function arrangeCouple(members, partners) {
   if (members.length <= 2) return members;
+  // Cadena de parejas (p. ej. dos divorciados que se vuelven a casar: Eva–Luis–Ana–Pedro):
+  // se recorre de una punta a la otra para que cada persona quede junto a sus parejas
+  const inGroup = new Set(members);
+  const links = (m) => [...partners.get(m)].filter((x) => inGroup.has(x));
+  const ends = members.filter((m) => links(m).length === 1);
+  if (ends.length === 2 && members.every((m) => links(m).length <= 2)) {
+    const order = [ends[0]];
+    while (order.length < members.length) {
+      const next = links(order.at(-1)).find((x) => !order.includes(x));
+      if (!next) break;
+      order.push(next);
+    }
+    if (order.length === members.length) return order;
+  }
+  // Varias parejas de una misma persona: ella en el centro y sus parejas a los lados
   const hub = [...members].sort((a, b) => partners.get(b).size - partners.get(a).size)[0];
   const rest = members.filter((m) => m !== hub);
   const half = Math.ceil(rest.length / 2);
@@ -317,7 +372,7 @@ export function getRelatives(personId, persons, relationships) {
     if (r.type === 'parent' && r.personBId === personId) parents.push({ person: byId.get(r.personAId), relId: r.id });
     if (r.type === 'parent' && r.personAId === personId) children.push({ person: byId.get(r.personBId), relId: r.id });
     if (r.type === 'partner' && (r.personAId === personId || r.personBId === personId)) {
-      partners.push({ person: byId.get(r.personAId === personId ? r.personBId : r.personAId), relId: r.id });
+      partners.push({ person: byId.get(r.personAId === personId ? r.personBId : r.personAId), relId: r.id, union: r });
     }
   }
   const parentIds = new Set(parents.map((p) => p.person?.id));
@@ -329,7 +384,12 @@ export function getRelatives(personId, persons, relationships) {
   const siblings = [...siblingIds].map((id) => ({ person: byId.get(id) }));
   const clean = (list) => list.filter((x) => x.person);
   const byAge = (list) => clean(list).sort((x, y) => compareBirth(x.person.birthDate, y.person.birthDate));
-  return { parents: clean(parents), partners: clean(partners), children: byAge(children), siblings: byAge(siblings) };
+  // Parejas en orden cronológico de boda; sin fecha, las exparejas antes que la actual
+  const byUnion = (list) =>
+    clean(list).sort(
+      (x, y) => compareBirth(x.union.marriageDate, y.union.marriageDate) || (x.union.status === 'ex' ? -1 : 0) - (y.union.status === 'ex' ? -1 : 0),
+    );
+  return { parents: clean(parents), partners: byUnion(partners), children: byAge(children), siblings: byAge(siblings) };
 }
 
 const PARTICLES = new Set(['de', 'del', 'la', 'las', 'los', 'y', 'van', 'von', 'da', 'di']);

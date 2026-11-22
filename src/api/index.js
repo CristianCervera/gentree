@@ -45,6 +45,7 @@ export const treesApi = {
 
   addRelationship: (id, body) => data(http.post(`/trees/${id}/relationships`, body)),
   removeRelationship: (id, relId) => http.delete(`/trees/${id}/relationships/${relId}`),
+  updateRelationship: (id, relId, body) => data(http.patch(`/trees/${id}/relationships/${relId}`, body)),
 };
 
 export const adminApi = {

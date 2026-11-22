@@ -5,6 +5,7 @@ import BaseModal from '@/components/BaseModal.vue';
 import { treesApi } from '@/api/index.js';
 import { assetUrl, errorMessage } from '@/api/http.js';
 import { fullName, personInitials, suggestSurnames } from '@/utils/names.js';
+import UnionFields from './UnionFields.vue';
 import AppIcon from '@/components/AppIcon.vue';
 
 const props = defineProps({
@@ -35,6 +36,9 @@ const form = reactive({
   description: props.person?.description || '',
   otherParentId: props.relation === 'child' && props.partners.length === 1 ? props.partners[0].id : '',
 });
+
+// Al añadir una pareja: estado de la relación y fechas de boda y divorcio
+const union = ref({ status: 'current', marriageDate: '', divorceDate: '' });
 
 /* ---------- Herencia de apellidos ---------- */
 const touched = reactive({ firstSurname: false, secondSurname: false });
@@ -154,6 +158,11 @@ async function submit() {
         fields.relation = props.relation;
         fields.relativeId = props.relative.id;
         if (props.relation === 'child' && form.otherParentId) fields.otherParentId = form.otherParentId;
+        if (props.relation === 'partner') {
+          fields.unionStatus = union.value.status;
+          if (union.value.marriageDate) fields.marriageDate = union.value.marriageDate;
+          if (union.value.status === 'ex' && union.value.divorceDate) fields.divorceDate = union.value.divorceDate;
+        }
       }
       res = await treesApi.addPerson(props.treeId, fields);
     }
@@ -257,6 +266,10 @@ async function submit() {
           </option>
         </select>
       </div>
+      <div v-if="relation === 'partner' && !editing" class="union" role="group" aria-labelledby="new-union-title">
+        <p id="new-union-title" class="union__title">{{ t('union.withName', { name: fullName(relative) }) }}</p>
+        <UnionFields v-model="union" id-prefix="new-union" />
+      </div>
       <p v-if="relation === 'sibling'" class="hint">{{ t('person.form.siblingHint', { name: fullName(relative) }) }}</p>
     </form>
     <template #footer>
@@ -269,6 +282,16 @@ async function submit() {
 </template>
 
 <style scoped>
+.union {
+  margin: 8px 0 0;
+  padding: 14px 14px 2px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--c-border);
+}
+.union__title {
+  margin: 0 0 12px;
+  font-weight: 600;
+}
 .photo {
   display: flex;
   flex-direction: column;
