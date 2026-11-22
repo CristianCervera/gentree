@@ -121,6 +121,21 @@ export default {
     },
   },
   share: {
+    roleView: 'Solo ver', roleEdit: 'Ver y editar', byUser: 'Añadir a alguien de GenTree',
+    joined: '{name} se ha unido a «{tree}»',
+    link: {
+      title: 'Invitar con un enlace', create: 'Crear enlace', expiry: 'Caducidad',
+      expiry1d: 'Caduca en 1 día', expiry7d: 'Caduca en 7 días', expiry30d: 'Caduca en 30 días', expiryNever: 'No caduca',
+      hintView: 'Quien abra el enlace podrá ver el árbol, pero no cambiarlo. Necesitará una cuenta de GenTree (gratis).',
+      hintEdit: 'Quien abra el enlace podrá ver y editar el árbol: añadir, cambiar y borrar personas. Compártelo solo con gente de confianza.',
+      noExpiry: 'Sin caducidad', expiresIn: 'Caduca mañana | Caduca en {n} día | Caduca en {n} días',
+      uses: 'Nadie lo ha usado | 1 persona se ha unido | {n} personas se han unido',
+      copy: 'Copiar', copied: 'Enlace copiado', copyManually: 'Copia el enlace:', email: 'Correo', more: 'Más…',
+      revoke: 'Desactivar', revoked: 'Enlace desactivado. Quien ya se unió conserva el acceso.',
+      mailSubject: 'Te invito a mi árbol genealógico «{tree}»',
+      messageView: 'Te invito a ver mi árbol genealógico «{tree}» en GenTree: {url}',
+      messageEdit: 'Te invito a ver y editar mi árbol genealógico «{tree}» en GenTree: {url}',
+    },
     title: 'Compartir «{name}»', intro: 'Solo tú y las personas de esta lista podéis ver el árbol.',
     addPlaceholder: 'Añadir usuario por nombre o {at}usuario…', permission: 'Permiso',
     done: 'Árbol compartido con {name}', revoke: 'Quitar acceso', people: 'Personas con acceso',
@@ -247,5 +262,11 @@ export default {
     bloodDegree: 'Consanguinidad de {n} grado', affinityDegree: 'Afinidad de {n} grado',
     path: 'Camino entre las dos personas', showInTree: 'Ver en el árbol',
     showing: 'Camino de {a} a {b}', clear: 'Quitar',
+  },
+  invite: {
+    from: '{name} te invita a su árbol genealógico', canView: 'Podrás verlo', canEdit: 'Podrás verlo y editarlo',
+    join: 'Unirme al árbol', as: 'Entrarás como {name}', joined: 'Ya tienes acceso a «{tree}»',
+    needAccount: 'Para abrirlo necesitas una cuenta de GenTree. Es gratis.', signUp: 'Crear cuenta', signIn: 'Ya tengo cuenta',
+    invalidTitle: 'Esta invitación no sirve', invalidHint: 'Pide a quien te la envió un enlace nuevo.', goHome: 'Ir a GenTree',
   },
 };

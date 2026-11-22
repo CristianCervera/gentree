@@ -22,6 +22,11 @@ export const authApi = {
   changePassword: (body) => data(http.post('/auth/password', body)),
 };
 
+export const invitesApi = {
+  preview: (token) => data(http.get(`/invites/${token}`)),
+  accept: (token) => data(http.post(`/invites/${token}/accept`)),
+};
+
 export const usersApi = {
   search: (q) => data(http.get('/users', { params: { q } })),
   get: (id) => data(http.get(`/users/${id}`)),
@@ -38,6 +43,9 @@ export const treesApi = {
   shares: (id) => data(http.get(`/trees/${id}/shares`)),
   share: (id, userId, role) => data(http.post(`/trees/${id}/shares`, { userId, role })),
   unshare: (id, userId) => http.delete(`/trees/${id}/shares/${userId}`),
+  invites: (id) => data(http.get(`/trees/${id}/invites`)),
+  createInvite: (id, body) => data(http.post(`/trees/${id}/invites`, body)),
+  revokeInvite: (id, inviteId) => http.delete(`/trees/${id}/invites/${inviteId}`),
 
   addPerson: (id, fields) => data(http.post(`/trees/${id}/persons`, personPayload(fields))),
   updatePerson: (id, personId, fields) => data(http.patch(`/trees/${id}/persons/${personId}`, personPayload(fields))),
