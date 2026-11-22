@@ -368,10 +368,11 @@ function openAdd(relation, personId = selectedId.value) {
   };
 }
 
-async function onPersonSaved(person) {
+async function onPersonSaved(person, { surnamesUpdated = 0 } = {}) {
   const isNew = !personDialog.value?.person;
   personDialog.value = null;
   await load({ silent: true });
+  if (surnamesUpdated) toast.success(t('person.surnames.updated', { n: surnamesUpdated }, surnamesUpdated));
   if (isNew) {
     toast.success(t('editor.added', { name: fullName(person) }));
     await nextTick();

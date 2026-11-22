@@ -52,6 +52,8 @@ La API vive en el repositorio [`gentree-back`](https://github.com/CristianCerver
 - **Hermanos sin padres en el árbol:** se pueden añadir hermanos aunque no estén sus padres. Quedan en la misma fila,
   ordenados por edad y unidos por una línea por encima. Si después se añade un progenitor a uno de ellos, se asigna a
   todos y pasan a ser hermanos «normales».
+- **Apellidos que cambian en cadena:** al cambiar el apellido de alguien, si otras personas lo llevan por herencia
+  (padres, hermanos, hijos, abuelos, tíos, primos…) se pregunta si cambiarlo también en ellas o solo en esa persona.
 - **Mover personas en el árbol:** basta con arrastrarlas (en móvil, activando antes el modo «Mover» del panel
   de zoom, para que arrastrar siga desplazando el lienzo). Las líneas siguen a la tarjeta y la posición se guarda en
   el árbol para todos. «Volver a su sitio» (menú contextual) o «Ordenar automáticamente» deshacen los cambios.

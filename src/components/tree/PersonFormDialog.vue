@@ -7,6 +7,7 @@ import { assetUrl, errorMessage } from '@/api/http.js';
 import { fullName, personInitials, suggestSurnames } from '@/utils/names.js';
 import UnionFields from './UnionFields.vue';
 import AppIcon from '@/components/AppIcon.vue';
+import { confirmDialog } from '@/services/confirm.js';
 
 const props = defineProps({
   treeId: { type: String, required: true },
@@ -19,7 +20,7 @@ const props = defineProps({
 });
 const emit = defineEmits(['close', 'saved']);
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 /** Al añadir el segundo progenitor, se propone el sexo que falta (si ya hay padre, madre, y al revés). */
 function defaultSex() {
   if (props.relation !== 'parent' || props.parents.length !== 1) return '';
@@ -140,6 +141,31 @@ function clearPhoto() {
 
 onBeforeUnmount(() => preview.value && URL.revokeObjectURL(preview.value));
 
+/**
+ * Si se ha cambiado algún apellido y otras personas lo llevan por herencia (padres, hermanos, hijos...),
+ * pregunta si cambiarlo también en ellas. Devuelve true para propagar el cambio.
+ */
+async function askSurnamePropagation() {
+  const before = props.person;
+  const changed = {};
+  if (form.firstSurname.trim() !== (before.firstSurname || '')) changed.firstSurname = form.firstSurname.trim();
+  if (form.secondSurname.trim() !== (before.secondSurname || '')) changed.secondSurname = form.secondSurname.trim();
+  if (!Object.keys(changed).length) return false;
+  const { affected } = await treesApi.surnameImpact(props.treeId, before.id, changed);
+  if (!affected.length) return false;
+  const MAX = 8;
+  const names = affected.slice(0, MAX).map((p) => `${p.name} ${p.before.firstSurname} ${p.before.secondSurname}`.trim());
+  const list = new Intl.ListFormat(locale.value, { type: 'conjunction' }).format(
+    affected.length > MAX ? [...names, t('person.surnames.more', { n: affected.length - MAX })] : names,
+  );
+  return confirmDialog({
+    title: t('person.surnames.title', affected.length),
+    message: t('person.surnames.message', { list }),
+    confirmLabel: t('person.surnames.all'),
+    cancelLabel: t('person.surnames.onlyThis', { name: form.name.trim() || before.name }),
+  });
+}
+
 async function submit() {
   error.value = '';
   saving.value = true;
@@ -159,6 +185,7 @@ async function submit() {
     let res;
     if (editing.value) {
       if (removePhoto.value) fields.removePhoto = true;
+      if (await askSurnamePropagation()) fields.propagateSurnames = true;
       res = await treesApi.updatePerson(props.treeId, props.person.id, fields);
     } else {
       if (props.relation) {
@@ -173,7 +200,7 @@ async function submit() {
       }
       res = await treesApi.addPerson(props.treeId, fields);
     }
-    emit('saved', res.person);
+    emit('saved', res.person, { surnamesUpdated: res.surnamesUpdated || 0 });
   } catch (e) {
     error.value = errorMessage(e, t('person.form.failed'));
   } finally {

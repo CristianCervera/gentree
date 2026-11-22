@@ -79,6 +79,12 @@ export default {
     confirmDeletePersonTitle: 'Delete {name}?', confirmDeletePersonText: 'Their relationships with the rest of the tree will also be removed.',
   },
   person: {
+    surnames: {
+      title: 'Other people also have this surname | 1 other person also has this surname | {n} other people also have this surname',
+      message: 'They share it by inheritance: {list}. Change it for them too?',
+      more: '{n} more', all: 'Change for all', onlyThis: 'Only {name}',
+      updated: 'Surname updated | Surname also updated for 1 person | Surname also updated for {n} people',
+    },
     extramaritalBadge: 'Born outside marriage',
     noDescription: 'No description.',
     sex: { female: 'Female', male: 'Male' },

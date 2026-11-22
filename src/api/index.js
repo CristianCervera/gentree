@@ -41,6 +41,7 @@ export const treesApi = {
 
   addPerson: (id, fields) => data(http.post(`/trees/${id}/persons`, personPayload(fields))),
   updatePerson: (id, personId, fields) => data(http.patch(`/trees/${id}/persons/${personId}`, personPayload(fields))),
+  surnameImpact: (id, personId, body) => data(http.post(`/trees/${id}/persons/${personId}/surname-impact`, body)),
   removePerson: (id, personId) => http.delete(`/trees/${id}/persons/${personId}`),
 
   addRelationship: (id, body) => data(http.post(`/trees/${id}/relationships`, body)),
