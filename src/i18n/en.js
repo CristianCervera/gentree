@@ -219,4 +219,14 @@ export default {
     marriedShort: 'm. {year}', divorcedShort: 'div. {year}', weddingIn: 'married {year}', divorceIn: 'divorced {year}', untilDeath: 'until death', untilDeathIn: 'until {year} (†)',
     saved: 'Relationship updated',
   },
+  appearance: {
+    title: 'Appearance', hint: 'Saved to your account and applied on all your devices.',
+    previewButton: 'Add', accent: 'Accent color', custom: 'Custom color',
+    accentHint: 'Buttons, links and partner lines. It’s adjusted automatically to stay readable in light and dark mode.',
+    accents: { green: 'Green', teal: 'Teal', blue: 'Blue', indigo: 'Indigo', purple: 'Purple', pink: 'Pink', red: 'Red', orange: 'Orange', graphite: 'Graphite' },
+    tone: 'Background', tones: { neutral: 'Neutral', paper: 'Paper', sage: 'Sage', sky: 'Sky', lavender: 'Lavender', rose: 'Rose' },
+    canvas: 'Tree background', canvases: { dots: 'Dots', grid: 'Grid', plain: 'Plain' },
+    textSize: 'Text size', sizes: { small: 'Small', normal: 'Normal', large: 'Large' },
+    reset: 'Reset appearance',
+  },
 };

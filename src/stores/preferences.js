@@ -1,11 +1,21 @@
 import { defineStore } from 'pinia';
 import { i18n, detectLocale, SUPPORTED_LOCALES } from '@/i18n/index.js';
 import { authApi } from '@/api/index.js';
+import { appearanceVars, normalizeAppearance } from '@/utils/appearance.js';
 
 export const THEMES = ['light', 'dark', 'system'];
 const THEME_KEY = 'gentree.theme';
 const LOCALE_KEY = 'gentree.locale';
-const THEME_COLORS = { light: '#f5f5f7', dark: '#000000' };
+const APPEARANCE_KEY = 'gentree.appearance';
+// Variables ya calculadas para claro y oscuro: index.html las aplica antes de pintar (sin parpadeo)
+const APPEARANCE_CSS_KEY = 'gentree.appearanceCss';
+const readJson = (k) => {
+  try {
+    return JSON.parse(storage.get(k) || 'null');
+  } catch {
+    return null;
+  }
+};
 
 const storage = {
   get: (k) => {
@@ -35,6 +45,7 @@ export const usePreferencesStore = defineStore('preferences', {
     locale: detectLocale(),
     theme: THEMES.includes(storage.get(THEME_KEY)) ? storage.get(THEME_KEY) : 'system',
     systemDark: media?.matches ?? false,
+    appearance: normalizeAppearance(readJson(APPEARANCE_KEY)),
   }),
   getters: {
     resolvedTheme: (s) => (s.theme === 'system' ? (s.systemDark ? 'dark' : 'light') : s.theme),
@@ -46,13 +57,26 @@ export const usePreferencesStore = defineStore('preferences', {
       const root = document.documentElement;
       root.lang = this.locale;
       root.dataset.theme = this.resolvedTheme;
+      // Apariencia personalizada: variables CSS del tema activo y patrón del fondo del árbol
+      const vars = appearanceVars(this.appearance, this.resolvedTheme);
+      for (const [k, v] of Object.entries(vars)) root.style.setProperty(k, v);
+      root.dataset.canvas = this.appearance.canvas;
       // El tema elegido manda sobre el del sistema: quitamos el media de las etiquetas theme-color
       document.querySelectorAll('meta[name="theme-color"]').forEach((m) => {
         m.removeAttribute('media');
-        m.setAttribute('content', THEME_COLORS[this.resolvedTheme]);
+        m.setAttribute('content', vars['--c-bg']);
       });
       storage.set(THEME_KEY, this.theme);
       storage.set(LOCALE_KEY, this.locale);
+      storage.set(APPEARANCE_KEY, JSON.stringify(this.appearance));
+      storage.set(
+        APPEARANCE_CSS_KEY,
+        JSON.stringify({
+          light: appearanceVars(this.appearance, 'light'),
+          dark: appearanceVars(this.appearance, 'dark'),
+          canvas: this.appearance.canvas,
+        }),
+      );
     },
     init() {
       media?.addEventListener('change', (e) => {
@@ -67,15 +91,22 @@ export const usePreferencesStore = defineStore('preferences', {
       if (!p) return;
       if (SUPPORTED_LOCALES.includes(p.locale)) this.locale = p.locale;
       if (THEMES.includes(p.theme)) this.theme = p.theme;
+      this.appearance = normalizeAppearance(p.appearance);
       this.apply();
     },
     /** Cambia una o varias preferencias y, si hay sesión, las guarda en la cuenta. */
     async update(patch, { persist = true } = {}) {
       if (patch.locale && SUPPORTED_LOCALES.includes(patch.locale)) this.locale = patch.locale;
       if (patch.theme && THEMES.includes(patch.theme)) this.theme = patch.theme;
+      // appearance: cambios parciales ({ accent: 'blue' }) o null para volver a la predeterminada
+      if (patch.appearance !== undefined) {
+        this.appearance = normalizeAppearance(patch.appearance === null ? null : { ...this.appearance, ...patch.appearance });
+      }
       this.apply();
       if (!persist) return null;
-      const { user } = await authApi.updateMe({ locale: this.locale, theme: this.theme });
+      const body = { locale: this.locale, theme: this.theme };
+      if (patch.appearance !== undefined) body.appearance = patch.appearance === null ? null : this.appearance;
+      const { user } = await authApi.updateMe(body);
       return user;
     },
     toJSON() {

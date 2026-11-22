@@ -45,6 +45,10 @@ La API vive en el repositorio [`gentree-back`](https://github.com/CristianCerver
   persona con sus hijos debajo, y en la ficha el primero aparece como «Pareja · boda en 1955 · hasta 1965 (†)».
 - **Hijos fuera del matrimonio:** se marcan con «Nacido/a fuera del matrimonio» y su línea se dibuja punteada.
   Si sus progenitores no son pareja, la unión entre ellos también es punteada y se coloca por fuera.
+- **Apariencia personalizable** (Ajustes › Apariencia), guardada en la cuenta y aplicada en todos los dispositivos:
+  color de acento (9 predefinidos o uno propio), tono de fondo, fondo del árbol (puntos, cuadrícula o liso) y tamaño
+  del texto, con vista previa. El acento se ajusta solo para cumplir el contraste WCAG AA en claro y en oscuro, y se
+  aplica antes de pintar la página (sin parpadeo).
 - **Mover personas en el árbol:** basta con arrastrarlas (en móvil, activando antes el modo «Mover» del panel
   de zoom, para que arrastrar siga desplazando el lienzo). Las líneas siguen a la tarjeta y la posición se guarda en
   el árbol para todos. «Volver a su sitio» (menú contextual) o «Ordenar automáticamente» deshacen los cambios.

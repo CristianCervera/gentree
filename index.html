@@ -22,6 +22,12 @@
           var t = localStorage.getItem('gentree.theme') || 'system';
           if (t === 'system') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
           document.documentElement.dataset.theme = t;
+          // Apariencia personalizada (colores, fondo y tamaño del texto) guardada en el dispositivo
+          var a = JSON.parse(localStorage.getItem('gentree.appearanceCss') || 'null');
+          if (a && a[t]) {
+            for (var k in a[t]) document.documentElement.style.setProperty(k, a[t][k]);
+            document.documentElement.dataset.canvas = a.canvas;
+          }
           var l = localStorage.getItem('gentree.locale');
           if (l) document.documentElement.lang = l;
         } catch (e) {}

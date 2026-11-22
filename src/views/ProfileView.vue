@@ -10,6 +10,7 @@ import UserAvatar from '@/components/UserAvatar.vue';
 import PrefsSwitcher from '@/components/PrefsSwitcher.vue';
 import AppIcon from '@/components/AppIcon.vue';
 import ChangePasswordDialog from '@/components/ChangePasswordDialog.vue';
+import AppearanceSettings from '@/components/AppearanceSettings.vue';
 
 const { t } = useI18n();
 const auth = useAuthStore();
@@ -97,6 +98,14 @@ async function logout() {
         <PrefsSwitcher />
       </div>
       <p class="group__footer">{{ t('prefs.hint') }}</p>
+    </section>
+
+    <section class="group">
+      <h3 class="group__header">{{ t('appearance.title') }}</h3>
+      <div class="group__body prefs-body">
+        <AppearanceSettings />
+      </div>
+      <p class="group__footer">{{ t('appearance.hint') }}</p>
     </section>
 
     <section class="group">
