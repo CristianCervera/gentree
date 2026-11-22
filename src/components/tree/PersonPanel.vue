@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { assetUrl } from '@/api/http.js';
 import { getRelatives } from '@/utils/family.js';
-import { ageBetween, formatDate, fullName, MAX_PLAUSIBLE_AGE, personInitials } from '@/utils/names.js';
+import { ageBetween, formatDate, fullName, isYearOnly, MAX_PLAUSIBLE_AGE, personInitials } from '@/utils/names.js';
 import AppIcon from '@/components/AppIcon.vue';
 import UserAvatar from '@/components/UserAvatar.vue';
 
@@ -28,6 +28,10 @@ const age = computed(() => {
   const a = ageBetween(p.birthDate);
   return a !== null && a <= MAX_PLAUSIBLE_AGE ? a : null;
 });
+
+// Con solo el año de nacimiento, la edad es aproximada: «~36 años»
+const yearOnly = computed(() => isYearOnly(props.person.birthDate));
+const ageN = computed(() => ({ n: yearOnly.value ? `~${age.value}` : age.value }));
 
 /**
  * «Expareja · boda en 1985 · divorcio en 1995». Si una de las dos personas ha fallecido sin
@@ -91,13 +95,14 @@ const groups = computed(() =>
       <div v-if="person.sex || person.birthDate || person.deceased || person.extramarital" class="panel__facts">
         <span v-if="person.sex" class="badge">{{ t(`person.sex.${person.sex}`) }}</span>
         <span v-if="person.birthDate" class="badge">
-          <AppIcon name="cake" :size="12" :stroke="2.2" />{{ t('person.bornOn', { date: formatDate(person.birthDate, locale) }) }}
-          <template v-if="!person.deceased && age !== null"> · {{ t('person.age', age) }}</template>
+          <AppIcon name="cake" :size="12" :stroke="2.2" />
+          {{ yearOnly ? t('person.bornIn', { year: person.birthDate }) : t('person.bornOn', { date: formatDate(person.birthDate, locale) }) }}
+          <template v-if="!person.deceased && age !== null"> · {{ t('person.age', ageN, age) }}</template>
         </span>
         <span v-if="person.deceased" class="badge badge-deceased">
           <template v-if="person.deathDate">
             † {{ t('person.diedOn', { date: formatDate(person.deathDate, locale) }) }}
-            <template v-if="age !== null"> {{ t('person.diedAged', age) }}</template>
+            <template v-if="age !== null"> {{ t('person.diedAged', ageN, age) }}</template>
           </template>
           <template v-else>† {{ t('person.deceased') }}</template>
         </span>

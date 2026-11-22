@@ -325,3 +325,14 @@ describe('hermanos sin padres en el árbol', () => {
     expect(r.siblings.find((s) => s.person.id === 'eva').relId).toBeUndefined();
   });
 });
+
+describe('hermanos con fechas exactas y solo el año', () => {
+  it('se ordenan juntos por edad', () => {
+    const born = { a: '1990-05-01', b: '1985', c: '1990', d: '1988-02-02' };
+    const people = ['dad', 'a', 'b', 'c', 'd'];
+    const rels = ['a', 'b', 'c', 'd'].map((k) => par('dad', k));
+    const { nodes } = layoutFamily(people.map((id) => ({ ...P(id), birthDate: born[id] || null })), rels);
+    const order = nodes.filter((n) => n.id !== 'dad').sort((x, y) => x.position.x - y.position.x).map((n) => n.id);
+    expect(order).toEqual(['b', 'd', 'c', 'a']);
+  });
+});

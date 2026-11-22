@@ -1,4 +1,5 @@
 <script setup>
+import BirthDateInput from '@/components/BirthDateInput.vue';
 import { reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseModal from './BaseModal.vue';
@@ -103,7 +104,7 @@ async function submit() {
         </div>
         <div class="field">
           <label for="rbirth">{{ t('person.form.birthDate') }} *</label>
-          <input id="rbirth" v-model="form.person.birthDate" type="date" required :max="today" min="1000-01-01" />
+          <BirthDateInput id="rbirth" v-model="form.person.birthDate" required />
         </div>
         <div class="field">
           <label for="rdesc">{{ t('person.form.description') }} <span class="hint">({{ t('common.optional') }})</span></label>
