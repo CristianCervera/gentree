@@ -250,6 +250,8 @@ export default {
     accents: { green: 'Green', teal: 'Teal', blue: 'Blue', indigo: 'Indigo', purple: 'Purple', pink: 'Pink', red: 'Red', orange: 'Orange', graphite: 'Graphite' },
     tone: 'Background', tones: { neutral: 'Neutral', paper: 'Paper', sage: 'Sage', sky: 'Sky', lavender: 'Lavender', rose: 'Rose' },
     canvas: 'Tree background', canvases: { dots: 'Dots', grid: 'Grid', plain: 'Plain' },
+    glass: 'Glass', glassClear: 'Clear', glassTinted: 'Tinted',
+    glassHint: 'Like in iOS 27: clearer lets the background color show through; more tinted is easier to read.',
     textSize: 'Text size', sizes: { small: 'Small', normal: 'Normal', large: 'Large' },
     reset: 'Reset appearance',
   },

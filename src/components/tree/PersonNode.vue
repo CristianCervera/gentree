@@ -61,19 +61,26 @@ function cancel() {
       <AppIcon name="starFill" :size="13" />
       <span class="sr-only">{{ t('editor.rootPerson') }}</span>
     </span>
-    <div class="pnode__photo monogram">
+    <div class="pnode__photo" :class="{ 'pnode__photo--photo': photo }">
       <img v-if="photo" :src="photo" :alt="full" draggable="false" loading="lazy" />
       <span v-else>{{ personInitials(person) }}</span>
     </div>
-    <div class="pnode__name" :title="full">{{ person.name }}</div>
-    <div v-if="surnames" class="pnode__surnames" :title="full">{{ surnames }}</div>
-    <div v-if="life" class="pnode__life" :class="{ 'pnode__life--dead': person.deceased }" :title="life.title">{{ life.text }}</div>
-    <div v-if="person.description" class="pnode__desc" :title="person.description">{{ person.description }}</div>
+    <div class="pnode__label">
+      <div class="pnode__name" :title="full">{{ person.name }}</div>
+      <div v-if="surnames" class="pnode__surnames" :title="full">{{ surnames }}</div>
+      <div v-if="life" class="pnode__life" :class="{ 'pnode__life--dead': person.deceased }" :title="life.title">{{ life.text }}</div>
+      <div v-if="person.description" class="pnode__desc" :title="person.description">{{ person.description }}</div>
+    </div>
     <Handle type="source" :position="Position.Bottom" class="pnode__handle" :connectable="false" />
   </div>
 </template>
 
 <style scoped>
+/*
+ * Persona del árbol con estilo de cristal (iOS 27): avatar redondo de cristal y, debajo, una tarjeta de
+ * cristal con el nombre. El tamaño total (180 × 196) no cambia, porque lo usa la colocación del árbol.
+ * Sin desenfoque de fondo: con muchas personas sería costoso y el fondo del lienzo es uniforme.
+ */
 .pnode--dim {
   opacity: 0.3;
   transition: opacity 0.2s;
@@ -85,59 +92,83 @@ function cancel() {
   user-select: none;
   width: 180px;
   height: 196px;
-  padding: 16px 14px 12px;
   display: flex;
   flex-direction: column;
   align-items: center;
+  gap: 8px;
   text-align: center;
-  border-radius: 24px;
-  background: var(--c-surface);
-  box-shadow: var(--shadow);
   cursor: pointer;
-  transition: transform 0.3s var(--ease), box-shadow 0.3s var(--ease);
-}
-:root[data-theme='dark'] .pnode {
-  box-shadow: var(--shadow), inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+  transition: transform 0.3s var(--ease);
 }
 .pnode:hover {
   transform: translateY(-2px);
-  box-shadow: var(--shadow-lg);
-}
-.pnode--selected {
-  box-shadow: 0 0 0 3px var(--c-primary), var(--shadow-lg);
-}
-:root[data-theme='dark'] .pnode--selected {
-  box-shadow: 0 0 0 3px var(--c-primary), var(--shadow-lg);
-}
-.pnode__root {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: var(--c-accent-soft);
-  color: var(--c-star);
 }
 .pnode__photo {
-  width: 88px;
-  height: 88px;
-  margin-bottom: 10px;
+  position: relative;
+  width: 92px;
+  height: 92px;
   border-radius: 50%;
   overflow: hidden;
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  font-size: 2rem;
+  font-size: 1.875rem;
   font-weight: 600;
-  box-shadow: 0 0 0 3px var(--c-surface), 0 4px 12px rgba(0, 0, 0, 0.12);
+  letter-spacing: -0.01em;
+  color: var(--c-text);
+  background: var(--glass-strong);
+  box-shadow: var(--glass-ring), var(--glass-lift);
+  transition: box-shadow 0.25s var(--ease);
+}
+/* La persona principal del árbol, en el color de acento (como «tú» en el diseño) */
+.pnode--root .pnode__photo:not(.pnode__photo--photo) {
+  background: var(--c-primary);
+  color: var(--c-on-primary);
+  box-shadow: 0 0 0 0.5px var(--glass-edge), inset 0 0 0 1px rgba(255, 255, 255, 0.35), inset 0 2px 0 rgba(255, 255, 255, 0.45),
+    var(--glass-lift);
 }
 .pnode__photo img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+.pnode__label {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 12px;
+  border-radius: 20px;
+  background: var(--glass-strong);
+  box-shadow: var(--glass-ring), var(--glass-lift);
+  transition: box-shadow 0.25s var(--ease);
+}
+.pnode:hover .pnode__label,
+.pnode:hover .pnode__photo {
+  box-shadow: var(--glass-ring), 0 14px 34px rgba(40, 50, 90, 0.18);
+}
+.pnode--selected .pnode__photo,
+.pnode--selected .pnode__label,
+.pnode--selected:hover .pnode__photo,
+.pnode--selected:hover .pnode__label {
+  box-shadow: 0 0 0 3px var(--c-primary), var(--glass-lift);
+}
+.pnode__root {
+  position: absolute;
+  top: 0;
+  left: calc(50% + 30px);
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--glass-strong);
+  box-shadow: var(--glass-ring);
+  color: var(--c-star);
 }
 .pnode__name {
   max-width: 100%;
@@ -154,8 +185,7 @@ function cancel() {
   font-size: 0.8125rem;
   font-weight: 500;
   line-height: 1.25;
-  color: var(--c-text);
-  opacity: 0.8;
+  color: var(--c-muted);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -177,14 +207,13 @@ function cancel() {
 }
 .pnode__desc {
   margin-top: 3px;
+  max-width: 100%;
   font-size: 0.75rem;
   line-height: 1.35;
   color: var(--c-muted);
-  display: -webkit-box;
-  -webkit-line-clamp: 1;
-  line-clamp: 1;
-  -webkit-box-orient: vertical;
   overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .pnode--deceased .pnode__photo img {
   filter: grayscale(0.85);

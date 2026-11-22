@@ -46,8 +46,9 @@ La API vive en el repositorio [`gentree-back`](https://github.com/CristianCerver
 - **Hijos fuera del matrimonio:** se marcan con «Nacido/a fuera del matrimonio» y su línea se dibuja punteada.
   Si sus progenitores no son pareja, la unión entre ellos también es punteada y se coloca por fuera.
 - **Apariencia personalizable** (Ajustes › Apariencia), guardada en la cuenta y aplicada en todos los dispositivos:
-  color de acento (9 predefinidos o uno propio), tono de fondo, fondo del árbol (puntos, cuadrícula o liso) y tamaño
-  del texto, con vista previa. El acento se ajusta solo para cumplir el contraste WCAG AA en claro y en oscuro, y se
+  color de acento (9 predefinidos o uno propio; azul por defecto), tono de fondo, transparencia del cristal (de
+  transparente a tintado, como en iOS 27), fondo del árbol (puntos, cuadrícula o liso) y tamaño del texto, con vista
+  previa. El acento se ajusta solo para cumplir el contraste WCAG AA en claro y en oscuro, y se
   aplica antes de pintar la página (sin parpadeo).
 - **Hermanos sin padres en el árbol:** se pueden añadir hermanos aunque no estén sus padres. Quedan en la misma fila,
   ordenados por edad y unidos por una línea por encima. Si después se añade un progenitor a uno de ellos, se asigna a
@@ -84,10 +85,16 @@ La API vive en el repositorio [`gentree-back`](https://github.com/CristianCerver
 
 ## Diseño
 
-Interfaz inspirada en las Human Interface Guidelines de Apple: barra lateral (escritorio) y barra de pestañas
-(móvil) translúcidas, títulos grandes, listas agrupadas, hojas modales, alertas propias, iconos propios y
-controles de 44 px. Colores, tipografía y materiales están definidos como variables en `src/styles/main.css`
-(con tema oscuro bajo `:root[data-theme='dark']`).
+Estilo **«cristal tintado»**, basado en el Liquid Glass de iOS 27: superficies de cristal translúcido con un borde
+fino y brillo superior (en lugar de sombras marcadas) sobre un fondo con manchas de color suaves. La barra lateral
+(escritorio) y la barra de pestañas (móvil) son paneles de cristal flotantes; en el editor, los botones y el título
+flotan en cápsulas de cristal, y cada persona es un avatar redondo de cristal con su tarjeta debajo. La
+transparencia se ajusta en Ajustes › Apariencia (`--glass-alpha`); en oscuro el cristal es más luminoso.
+
+Sigue las Human Interface Guidelines de Apple: títulos grandes, listas agrupadas, hojas modales, alertas propias,
+iconos propios y controles de 44 px. Colores, cristal, tipografía y materiales están definidos como variables en
+`src/styles/main.css` (con tema oscuro bajo `:root[data-theme='dark']`); las utilidades `.glass` y `.glass-btn`
+aplican el cristal a cualquier elemento.
 
 La auditoría completa, con capturas de antes y después, está en [`docs/design-audit.md`](docs/design-audit.md).
 

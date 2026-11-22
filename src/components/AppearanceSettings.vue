@@ -5,11 +5,11 @@ import { useAuthStore } from '@/stores/auth.js';
 import { usePreferencesStore } from '@/stores/preferences.js';
 import { useToastStore } from '@/stores/toast.js';
 import { errorMessage } from '@/api/http.js';
-import { ACCENTS, CANVASES, DEFAULT_APPEARANCE, TEXT_SIZES, TONES, accentVars } from '@/utils/appearance.js';
+import { ACCENTS, CANVASES, DEFAULT_APPEARANCE, GLASS, TEXT_SIZES, TONES, accentVars } from '@/utils/appearance.js';
 import AppIcon from './AppIcon.vue';
 
 /**
- * Personalización de la apariencia: color de acento, fondo, fondo del árbol y tamaño del texto.
+ * Personalización de la apariencia: color de acento, fondo, transparencia del cristal, fondo del árbol y tamaño del texto.
  * Cada cambio se aplica al momento y se guarda en la cuenta (se ve igual en todos los dispositivos).
  */
 const { t } = useI18n();
@@ -29,6 +29,10 @@ async function save(patch) {
   } catch (e) {
     toast.error(errorMessage(e));
   }
+}
+/** Cristal: vista previa mientras se arrastra y se guarda al soltar. */
+function previewGlass(e) {
+  prefs.update({ appearance: { glass: Number(e.target.value) } }, { persist: false });
 }
 /** Color propio: vista previa mientras se elige y se guarda al confirmar. */
 function previewCustom(e) {
@@ -110,6 +114,26 @@ function previewCustom(e) {
     </div>
 
     <div class="field">
+      <label for="ap-glass" class="label">{{ t('appearance.glass') }}</label>
+      <div class="glass-slider">
+        <span>{{ t('appearance.glassClear') }}</span>
+        <input
+          id="ap-glass"
+          type="range"
+          :min="GLASS.min"
+          :max="GLASS.max"
+          step="5"
+          :value="a.glass"
+          :style="{ '--fill': `${a.glass}%` }"
+          @input="previewGlass"
+          @change="save({ glass: Number($event.target.value) })"
+        />
+        <span>{{ t('appearance.glassTinted') }}</span>
+      </div>
+      <p class="hint-text">{{ t('appearance.glassHint') }}</p>
+    </div>
+
+    <div class="field">
       <span id="ap-canvas" class="label">{{ t('appearance.canvas') }}</span>
       <div class="tiles" role="radiogroup" aria-labelledby="ap-canvas">
         <button
@@ -167,15 +191,18 @@ function previewCustom(e) {
   border-radius: var(--radius-lg);
   border: 1px solid var(--c-border);
   background-color: var(--c-bg);
-  background-image: radial-gradient(var(--c-dots) 1.2px, transparent 1.2px);
-  background-size: 16px 16px;
+  background-image: radial-gradient(var(--c-dots) 1.2px, transparent 1.2px), radial-gradient(60% 80% at 0% 0%, var(--blob-1), transparent 70%),
+    radial-gradient(60% 80% at 100% 100%, var(--blob-2), transparent 70%);
+  background-size: 16px 16px, 100% 100%, 100% 100%;
 }
 .preview[data-canvas='grid'] {
-  background-image: linear-gradient(var(--c-dots) 1px, transparent 1px), linear-gradient(90deg, var(--c-dots) 1px, transparent 1px);
-  background-size: 20px 20px;
+  background-image: linear-gradient(var(--c-dots) 1px, transparent 1px), linear-gradient(90deg, var(--c-dots) 1px, transparent 1px),
+    radial-gradient(60% 80% at 0% 0%, var(--blob-1), transparent 70%), radial-gradient(60% 80% at 100% 100%, var(--blob-2), transparent 70%);
+  background-size: 20px 20px, 20px 20px, 100% 100%, 100% 100%;
 }
 .preview[data-canvas='plain'] {
-  background-image: none;
+  background-image: radial-gradient(60% 80% at 0% 0%, var(--blob-1), transparent 70%), radial-gradient(60% 80% at 100% 100%, var(--blob-2), transparent 70%);
+  background-size: 100% 100%;
 }
 .preview__row {
   display: flex;
@@ -188,9 +215,9 @@ function previewCustom(e) {
   gap: 6px;
   width: 64px;
   padding: 10px 0;
-  border-radius: 12px;
-  background: var(--c-surface);
-  box-shadow: var(--shadow);
+  border-radius: 16px;
+  background: var(--glass-strong);
+  box-shadow: var(--glass-ring), var(--glass-lift);
 }
 .preview__avatar {
   width: 26px;
@@ -330,6 +357,50 @@ function previewCustom(e) {
 }
 .tile__pattern[data-canvas='plain'] {
   background-image: none;
+}
+/* Control de transparencia del cristal */
+.glass-slider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.8125rem;
+  color: var(--c-muted);
+}
+.glass-slider input {
+  flex: 1;
+  height: 28px;
+  margin: 0;
+  background: transparent;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+}
+.glass-slider input::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--c-primary) var(--fill), var(--c-fill-2) var(--fill));
+}
+.glass-slider input::-moz-range-track {
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--c-primary) var(--fill), var(--c-fill-2) var(--fill));
+}
+.glass-slider input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 28px;
+  height: 28px;
+  margin-top: -11px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.12), 0 3px 8px rgba(0, 0, 0, 0.2);
+}
+.glass-slider input::-moz-range-thumb {
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.12), 0 3px 8px rgba(0, 0, 0, 0.2);
 }
 .reset {
   align-self: flex-start;

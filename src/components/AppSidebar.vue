@@ -9,7 +9,7 @@ import AppIcon from './AppIcon.vue';
 import UserAvatar from './UserAvatar.vue';
 import PrefsSwitcher from './PrefsSwitcher.vue';
 
-/** Barra lateral de escritorio (≥768 px) con material translúcido, al estilo de las apps de macOS/iPadOS. */
+/** Barra lateral de escritorio (≥768 px): panel de cristal flotante, al estilo de iPadOS/macOS 27. */
 const { t } = useI18n();
 const auth = useAuthStore();
 const messages = useMessagesStore();
@@ -75,14 +75,16 @@ function logout() {
 </template>
 
 <style scoped>
+/* Panel de cristal flotante, separado de los bordes de la ventana */
 .sidebar {
   position: relative;
   z-index: 20;
   display: flex;
   flex-direction: column;
-  height: 100%;
-  padding: calc(18px + var(--safe-top)) 12px 12px;
-  border-right: 1px solid var(--c-border);
+  height: calc(100% - 24px);
+  margin: 12px 0 12px 12px;
+  padding: calc(18px + var(--safe-top)) 10px 10px;
+  border-radius: 26px;
 }
 .sidebar__brand {
   display: flex;
@@ -101,7 +103,7 @@ function logout() {
   gap: 12px;
   min-height: 40px;
   padding: 0 12px;
-  border-radius: var(--radius-sm);
+  border-radius: 12px;
   color: var(--c-text);
   font-weight: 500;
   font-size: 0.9375rem;
@@ -133,7 +135,7 @@ function logout() {
   width: 100%;
   padding: 8px;
   border: none;
-  border-radius: var(--radius);
+  border-radius: 18px;
   background: transparent;
   color: inherit;
   font: inherit;

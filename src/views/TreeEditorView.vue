@@ -603,7 +603,7 @@ watch(
           />
         </VueFlow>
 
-        <div class="zoom material" role="group" :aria-label="t('editor.zoom')">
+        <div class="zoom glass" role="group" :aria-label="t('editor.zoom')">
           <button class="zoom__btn" :aria-label="t('editor.zoomIn')" :title="t('editor.zoomIn')" @click="zoomIn">
             <AppIcon name="plus" :size="18" :stroke="2.2" />
           </button>
@@ -640,12 +640,12 @@ watch(
         </Transition>
       </div>
 
-      <header class="navbar material">
-        <RouterLink to="/trees" class="navbar__back" :aria-label="t('common.back')">
+      <header class="navbar">
+        <RouterLink to="/trees" class="navbar__back glass-btn" :aria-label="t('common.back')">
           <AppIcon name="chevronLeft" :size="24" :stroke="2.2" />
           <span class="navbar__back-label">{{ t('nav.trees') }}</span>
         </RouterLink>
-        <div class="navbar__title">
+        <div class="navbar__title glass">
           <h1>{{ tree.name }}</h1>
           <p>
             <template v-if="tree.role !== 'owner'">{{ t('editor.ownedBy', { name: tree.owner.displayName }) }} · </template>
@@ -655,7 +655,7 @@ watch(
         <div class="navbar__actions">
           <button
             ref="treeMenuBtn"
-            class="icon-btn"
+            class="glass-btn navbar__menu"
             data-action="tree-menu"
             aria-haspopup="menu"
             :aria-expanded="Boolean(treeMenu)"
@@ -773,7 +773,6 @@ watch(
   position: relative;
   height: 100%;
   overflow: hidden;
-  background: var(--c-bg);
 }
 .editor__state {
   height: 100%;
@@ -788,12 +787,11 @@ watch(
 .canvas {
   position: absolute;
   inset: 0;
-  background-color: var(--c-bg);
   background-image: radial-gradient(var(--c-dots) 1.2px, transparent 1.2px);
   background-size: 24px 24px;
 }
 
-/* Barra de navegación flotante */
+/* Barra de navegación: sin fondo; solo botones y título en cápsulas de cristal flotantes (iOS 27) */
 .navbar {
   position: absolute;
   top: 0;
@@ -805,28 +803,22 @@ watch(
   align-items: center;
   gap: 8px;
   min-height: 56px;
-  padding: calc(6px + var(--safe-top)) 10px 6px;
-  border-bottom: 1px solid var(--c-border);
+  padding: calc(12px + var(--safe-top)) 14px 6px;
+  pointer-events: none;
+}
+.navbar > * {
+  pointer-events: auto;
 }
 .navbar__back {
   justify-self: start;
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  min-height: 44px;
-  padding: 0 8px 0 2px;
-  border-radius: var(--radius-sm);
-  color: var(--c-primary);
-  font-size: 1.0625rem;
-  text-decoration: none;
-}
-.navbar__back:hover {
-  background: var(--c-fill);
-  text-decoration: none;
+  padding: 0 14px 0 6px;
+  font-size: 1rem;
 }
 .navbar__title {
   min-width: 0;
   max-width: 46vw;
+  padding: 5px 20px;
+  border-radius: 999px;
   text-align: center;
 }
 .navbar__title h1 {
@@ -849,7 +841,10 @@ watch(
 .navbar__actions {
   justify-self: end;
   display: flex;
-  gap: 2px;
+  gap: 8px;
+}
+.navbar__menu {
+  padding: 0;
 }
 
 /* Controles de zoom */
@@ -860,9 +855,7 @@ watch(
   z-index: 5;
   display: flex;
   flex-direction: column;
-  border-radius: 14px;
-  border: 1px solid var(--c-border);
-  box-shadow: var(--shadow);
+  border-radius: 999px;
   overflow: hidden;
 }
 .zoom__btn {
@@ -881,6 +874,9 @@ watch(
 .zoom__btn:hover {
   background: var(--c-fill);
 }
+.zoom__btn + .zoom__btn {
+  border-color: color-mix(in srgb, var(--c-border) 60%, transparent);
+}
 .move-banner {
   position: absolute;
   top: calc(70px + var(--safe-top));
@@ -892,8 +888,6 @@ watch(
   gap: 12px;
   padding: 6px 6px 6px 16px;
   border-radius: 999px;
-  border: 1px solid var(--c-border);
-  box-shadow: var(--shadow-sm);
   font-size: 0.875rem;
   white-space: nowrap;
 }
@@ -906,8 +900,8 @@ watch(
   z-index: 1000 !important;
 }
 .canvas :deep(.vue-flow__node.dragging .pnode) {
-  box-shadow: 0 12px 32px rgb(0 0 0 / 0.22);
-  transform: scale(1.03);
+  transform: scale(1.04);
+  filter: drop-shadow(0 12px 22px rgb(0 0 0 / 0.18));
 }
 .minimap {
   display: block;
@@ -936,8 +930,6 @@ watch(
   margin: 0;
   padding: 7px 16px;
   border-radius: 999px;
-  border: 1px solid var(--c-border);
-  box-shadow: var(--shadow-sm);
   font-size: 0.8125rem;
   color: var(--c-muted);
   white-space: nowrap;
@@ -953,16 +945,15 @@ watch(
   bottom: 12px;
   width: 368px;
   height: auto;
-  border-radius: var(--radius-xl);
-  border: 1px solid var(--c-border);
-  background: var(--c-material-strong);
-  -webkit-backdrop-filter: var(--blur);
-  backdrop-filter: var(--blur);
-  box-shadow: var(--shadow-lg);
+  border-radius: 28px;
+  background: var(--glass-strong);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-ring), var(--shadow-lg);
 }
 .inspector :deep(.group__body),
 .inspector :deep(.quick__btn) {
-  background: var(--c-surface);
+  background: color-mix(in srgb, var(--c-surface) 70%, transparent);
 }
 .inspector-enter-active,
 .inspector-leave-active {
@@ -1017,6 +1008,9 @@ watch(
   .navbar__back-label {
     display: none;
   }
+  .navbar__back {
+    padding: 0;
+  }
   .navbar__title {
     max-width: 44vw;
   }
@@ -1056,7 +1050,7 @@ watch(
     bottom: 0;
     width: auto;
     height: 58%;
-    border-radius: 14px 14px 0 0;
+    border-radius: 28px 28px 0 0;
   }
   .inspector--large {
     height: calc(100% - 52px - var(--safe-top));
@@ -1083,11 +1077,10 @@ watch(
   pointer-events: none;
 }
 .vue-flow__minimap {
-  border-radius: 14px;
+  border-radius: 20px;
   overflow: hidden;
-  border: 1px solid var(--c-border);
-  background: var(--c-material-strong);
-  box-shadow: var(--shadow);
+  background: var(--glass-strong);
+  box-shadow: var(--glass-ring), var(--glass-lift);
 }
 .vue-flow__panel.bottom.left {
   margin: 0 0 calc(16px + var(--safe-bottom)) 16px;

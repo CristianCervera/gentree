@@ -7,7 +7,7 @@
 export const ACCENTS = {
   green: '#0a7a50',
   teal: '#00777f',
-  blue: '#0064d2',
+  blue: '#0a84ff', // azul del sistema; se oscurece lo justo para leerse bien en claro
   indigo: '#4b47c9',
   purple: '#8a3fb8',
   pink: '#c2185b',
@@ -15,8 +15,8 @@ export const ACCENTS = {
   orange: '#b35300',
   graphite: '#48484a',
 };
-// El verde de la marca conserva su tono exacto en oscuro
-const DARK_OVERRIDES = { green: '#30d18f' };
+// El verde de la marca y el azul del sistema conservan su tono vivo en oscuro
+const DARK_OVERRIDES = { green: '#30d18f', blue: '#4aa3ff' };
 export const TONES = {
   neutral: { light: '#f5f5f7', dark: '#000000' },
   paper: { light: '#f6f1e7', dark: '#13100a' },
@@ -27,7 +27,9 @@ export const TONES = {
 };
 export const CANVASES = ['dots', 'grid', 'plain'];
 export const TEXT_SIZES = { small: 0.9375, normal: 1, large: 1.125 };
-export const DEFAULT_APPEARANCE = { accent: 'green', tone: 'neutral', canvas: 'dots', textSize: 'normal' };
+// Cristal (estilo Liquid Glass de iOS 27): 0 = muy transparente, 100 = tintado. Por defecto, tintado.
+export const GLASS = { min: 0, max: 100, default: 80 };
+export const DEFAULT_APPEARANCE = { accent: 'blue', tone: 'neutral', canvas: 'dots', textSize: 'normal', glass: GLASS.default };
 const HEX = /^#[0-9a-f]{6}$/i;
 
 /** Normaliza una apariencia guardada: valores desconocidos vuelven al predeterminado. */
@@ -38,6 +40,7 @@ export function normalizeAppearance(a = {}) {
     tone: TONES[v.tone] ? v.tone : DEFAULT_APPEARANCE.tone,
     canvas: CANVASES.includes(v.canvas) ? v.canvas : DEFAULT_APPEARANCE.canvas,
     textSize: TEXT_SIZES[v.textSize] ? v.textSize : DEFAULT_APPEARANCE.textSize,
+    glass: Number.isInteger(v.glass) && v.glass >= GLASS.min && v.glass <= GLASS.max ? v.glass : GLASS.default,
   };
 }
 
@@ -123,6 +126,15 @@ export function accentVars(accent, theme, bg = theme === 'dark' ? '#000000' : '#
   };
 }
 
+/**
+ * Opacidad del cristal según el nivel elegido. Nunca llega a ser del todo transparente,
+ * para que el texto siga leyéndose bien sobre el fondo de color.
+ */
+export function glassAlpha(level, theme) {
+  const t = Math.min(GLASS.max, Math.max(GLASS.min, level)) / GLASS.max;
+  return Number((theme === 'dark' ? 0.4 + t * 0.48 : 0.45 + t * 0.49).toFixed(3));
+}
+
 /** Todas las variables CSS de una apariencia para un tema concreto. */
 export function appearanceVars(appearance, theme) {
   const a = normalizeAppearance(appearance);
@@ -131,5 +143,6 @@ export function appearanceVars(appearance, theme) {
     ...accentVars(a.accent, theme, bg),
     '--c-bg': bg,
     '--text-scale': String(TEXT_SIZES[a.textSize]),
+    '--glass-alpha': String(glassAlpha(a.glass, theme)),
   };
 }

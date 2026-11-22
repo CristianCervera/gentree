@@ -98,10 +98,11 @@ onMounted(() => input.value?.focus());
 <style scoped>
 .tsearch {
   width: min(420px, calc(100vw - 24px));
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--c-border);
-  box-shadow: var(--shadow-lg);
-  background: var(--c-material-strong);
+  border-radius: 26px;
+  box-shadow: var(--glass-ring), var(--shadow-lg);
+  background: var(--glass-strong);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
   overflow: hidden;
 }
 .tsearch__field {
