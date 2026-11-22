@@ -1,6 +1,8 @@
 /*
  * GenTree · Sistema de diseño
  * Inspirado en las Human Interface Guidelines de Apple: claridad, deferencia y profundidad.
+ * Estilo «cristal tintado» (Liquid Glass de iOS 27): superficies translúcidas con borde fino y
+ * brillo superior sobre un fondo de color suave; la transparencia se ajusta en Ajustes › Apariencia.
  * Colores semánticos (label, fill, separator…), escala tipográfica de iOS, materiales
  * translúcidos, áreas táctiles de 44 px y soporte de tema oscuro y "reducir movimiento".
  */
@@ -12,8 +14,8 @@
   --c-surface-2: #f2f2f4; /* tertiary */
   --c-fill: rgba(120, 120, 128, 0.12);
   --c-fill-2: rgba(120, 120, 128, 0.2);
-  --c-material: rgba(250, 250, 252, 0.78);
-  --c-material-strong: rgba(250, 250, 252, 0.92);
+  --c-material: var(--glass);
+  --c-material-strong: var(--glass-strong);
   /* Texto */
   --c-text: #1d1d1f;
   --c-muted: #6e6e73; /* secondary label · 5:1 sobre blanco */
@@ -22,9 +24,9 @@
   --c-border: rgba(60, 60, 67, 0.16);
   --c-border-strong: rgba(60, 60, 67, 0.29);
   /* Acento de marca */
-  --c-primary: #0a7a50;
-  --c-primary-hover: #086642;
-  --c-primary-soft: rgba(10, 122, 80, 0.12);
+  --c-primary: #0072e5;
+  --c-primary-hover: #0063c6;
+  --c-primary-soft: rgba(0, 114, 229, 0.12);
   --c-on-primary: #ffffff;
   --c-accent: #ff3b30; /* insignias de no leídos */
   --c-accent-soft: rgba(255, 149, 0, 0.14);
@@ -32,9 +34,9 @@
   --c-danger-soft: rgba(255, 59, 48, 0.12);
   --c-star: #ff9f0a;
   /* Árbol */
-  --c-couple: #0a7a50;
-  --c-edge: #c7c7cc;
-  --c-chart: #0a7a50;
+  --c-couple: #0072e5;
+  --c-edge: #b8c2d6;
+  --c-chart: #0072e5;
   --c-dots: rgba(60, 60, 67, 0.14);
   /* Superposiciones */
   --c-overlay: rgba(0, 0, 0, 0.32);
@@ -51,6 +53,21 @@
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 14px rgba(0, 0, 0, 0.06);
   --shadow-lg: 0 10px 40px rgba(0, 0, 0, 0.14), 0 2px 6px rgba(0, 0, 0, 0.06);
   --blur: saturate(180%) blur(20px);
+  /* Cristal: --glass-alpha lo calcula la apariencia elegida (de transparente a tintado) */
+  --glass-alpha: 0.842;
+  --glass-rgb: 255, 255, 255;
+  --glass: rgba(var(--glass-rgb), var(--glass-alpha));
+  --glass-strong: rgba(var(--glass-rgb), min(0.97, calc(var(--glass-alpha) + 0.1)));
+  --glass-border: rgba(255, 255, 255, 0.9);
+  --glass-edge: rgba(15, 20, 40, 0.16);
+  --glass-shine: #ffffff;
+  --glass-ring: 0 0 0 0.5px var(--glass-edge), inset 0 0 0 1px var(--glass-border), inset 0 1.5px 0 var(--glass-shine);
+  --glass-lift: 0 10px 30px rgba(40, 50, 90, 0.1);
+  --glass-blur: saturate(180%) blur(26px);
+  /* Manchas de color del fondo, que se ven a través del cristal */
+  --blob-1: rgba(110, 185, 255, 0.6);
+  --blob-2: rgba(255, 160, 200, 0.55);
+  --blob-3: rgba(150, 225, 185, 0.5);
   /* Disposición */
   --sidebar-w: 260px;
   --tabbar-h: 0px;
@@ -78,25 +95,25 @@
   --c-surface-2: #2c2c2e;
   --c-fill: rgba(118, 118, 128, 0.24);
   --c-fill-2: rgba(118, 118, 128, 0.36);
-  --c-material: rgba(28, 28, 30, 0.72);
-  --c-material-strong: rgba(28, 28, 30, 0.9);
+  --c-material: var(--glass);
+  --c-material-strong: var(--glass-strong);
   --c-text: #f5f5f7;
   --c-muted: #a1a1a6;
   --c-label-3: #8e8e93;
   --c-border: rgba(84, 84, 88, 0.55);
   --c-border-strong: rgba(84, 84, 88, 0.8);
-  --c-primary: #30d18f;
-  --c-primary-hover: #4fdca1;
-  --c-primary-soft: rgba(48, 209, 143, 0.16);
-  --c-on-primary: #00170d;
+  --c-primary: #4aa3ff;
+  --c-primary-hover: #69b3ff;
+  --c-primary-soft: rgba(74, 163, 255, 0.16);
+  --c-on-primary: #000f1f;
   --c-accent: #ff453a;
   --c-accent-soft: rgba(255, 159, 10, 0.18);
   --c-danger: #ff6961;
   --c-danger-soft: rgba(255, 69, 58, 0.18);
   --c-star: #ffb340;
-  --c-couple: #30d18f;
-  --c-edge: #48484a;
-  --c-chart: #21a571;
+  --c-couple: #4aa3ff;
+  --c-edge: #5a5f73;
+  --c-chart: #4aa3ff;
   --c-dots: rgba(235, 235, 245, 0.1);
   --c-overlay: rgba(0, 0, 0, 0.55);
   --c-toast: rgba(58, 58, 60, 0.94);
@@ -105,6 +122,15 @@
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 6px 18px rgba(0, 0, 0, 0.35);
   --shadow-lg: 0 14px 48px rgba(0, 0, 0, 0.6);
+  /* En oscuro el cristal es más luminoso, con el borde bien marcado */
+  --glass-rgb: 60, 60, 68;
+  --glass-border: rgba(255, 255, 255, 0.2);
+  --glass-edge: rgba(0, 0, 0, 0.6);
+  --glass-shine: rgba(255, 255, 255, 0.3);
+  --glass-lift: 0 12px 36px rgba(0, 0, 0, 0.45);
+  --blob-1: rgba(80, 90, 230, 0.55);
+  --blob-2: rgba(20, 135, 170, 0.5);
+  --blob-3: rgba(160, 60, 140, 0.45);
 }
 
 *,
@@ -121,7 +147,10 @@ body,
 }
 
 body {
-  background: var(--c-bg);
+  background: radial-gradient(42% 52% at 6% 8%, var(--blob-1), transparent 70%),
+    radial-gradient(48% 56% at 96% 92%, var(--blob-2), transparent 70%),
+    radial-gradient(40% 46% at 48% 104%, var(--blob-3), transparent 72%), var(--c-bg);
+  background-attachment: fixed;
   color: var(--c-text);
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior-y: none;
@@ -315,7 +344,7 @@ a:hover {
   padding-left: 4px;
 }
 .input,
-.field input:not([type='file']):not([type='radio']):not([type='checkbox']),
+.field input:not([type='file']):not([type='radio']):not([type='checkbox']):not([type='range']),
 .field textarea,
 .field select,
 select.input {
@@ -439,10 +468,10 @@ select.input {
   color: var(--c-muted);
 }
 .group__body {
-  background: var(--c-surface);
-  border-radius: var(--radius);
+  background: var(--glass-strong);
+  border-radius: var(--radius-lg);
   overflow: hidden;
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--glass-ring);
 }
 .row-item {
   position: relative;
@@ -520,14 +549,54 @@ a.row-item:hover {
 
 /* ---------- Utilidades ---------- */
 .card {
-  background: var(--c-surface);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow);
+  background: var(--glass-strong);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--glass-ring), var(--glass-lift);
 }
-.material {
-  background: var(--c-material);
-  -webkit-backdrop-filter: var(--blur);
-  backdrop-filter: var(--blur);
+.material,
+.glass {
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-ring), var(--glass-lift);
+}
+/* Botón de cristal flotante (cápsula o círculo), como las barras de iOS 27 */
+.glass-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 10px;
+  border: none;
+  border-radius: 999px;
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-ring), var(--glass-lift);
+  color: var(--c-primary);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.15s var(--ease), background-color 0.2s;
+}
+.glass-btn:hover {
+  background: var(--glass-strong);
+  text-decoration: none;
+}
+.glass-btn:active {
+  transform: scale(0.94);
+}
+.glass-btn--primary {
+  background: var(--c-primary);
+  color: var(--c-on-primary);
+  box-shadow: 0 0 0 0.5px var(--glass-edge), inset 0 1.5px 0 rgba(255, 255, 255, 0.45), var(--glass-lift);
+}
+.glass-btn--primary:hover {
+  background: var(--c-primary-hover);
 }
 .badge {
   display: inline-flex;
@@ -646,7 +715,8 @@ a.row-item:hover {
 /* ---------- Móvil y táctil ---------- */
 @media (max-width: 767px) {
   :root {
-    --tabbar-h: calc(56px + var(--safe-bottom));
+    /* Cápsula flotante de 62 px a 10 px del borde, más un pequeño margen para el contenido */
+    --tabbar-h: calc(80px + var(--safe-bottom));
     font-size: calc(17px * var(--text-scale, 1));
   }
   .page {
@@ -657,7 +727,7 @@ a.row-item:hover {
   }
   /* Evita el zoom automático de iOS al enfocar campos */
   .input,
-  .field input:not([type='file']):not([type='radio']):not([type='checkbox']),
+  .field input:not([type='file']):not([type='radio']):not([type='checkbox']):not([type='range']),
   .field textarea,
   .field select,
   select.input {
@@ -712,10 +782,10 @@ a.row-item:hover {
 /* ---------- Campos agrupados (formularios de acceso, estilo iOS) ---------- */
 .field-group {
   margin-bottom: 8px;
-  border-radius: var(--radius);
+  border-radius: var(--radius-lg);
   overflow: hidden;
-  background: var(--c-surface);
-  box-shadow: var(--shadow-sm), 0 0 0 1px var(--c-border);
+  background: var(--glass-strong);
+  box-shadow: var(--glass-ring);
 }
 .field-group__input {
   display: block;

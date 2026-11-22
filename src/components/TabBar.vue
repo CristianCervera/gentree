@@ -5,7 +5,7 @@ import { useMessagesStore } from '@/stores/messages.js';
 import { useAuthStore } from '@/stores/auth.js';
 import AppIcon from './AppIcon.vue';
 
-/** Barra de pestañas inferior (móvil), con material translúcido como en iOS. */
+/** Barra de pestañas inferior (móvil): cápsula de cristal flotante, como en iOS 27. */
 const { t } = useI18n();
 const messages = useMessagesStore();
 const auth = useAuthStore();
@@ -21,7 +21,7 @@ const TABS = computed(() => [
   <nav class="tabbar material" :aria-label="t('nav.main')">
     <RouterLink v-for="tab in TABS" :key="tab.to" :to="tab.to" class="tab">
       <span class="tab__icon">
-        <AppIcon :name="tab.icon" :size="26" :stroke="1.7" />
+        <AppIcon :name="tab.icon" :size="24" :stroke="1.8" />
         <span v-if="tab.badge && messages.unreadCount" class="count-badge tab__badge">
           {{ messages.unreadCount > 99 ? '99+' : messages.unreadCount }}
         </span>
@@ -34,14 +34,16 @@ const TABS = computed(() => [
 <style scoped>
 .tabbar {
   position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  left: 12px;
+  right: 12px;
+  bottom: calc(10px + var(--safe-bottom));
   z-index: 30;
   display: flex;
-  height: var(--tabbar-h);
-  padding-bottom: var(--safe-bottom);
-  border-top: 1px solid var(--c-border);
+  align-items: center;
+  gap: 2px;
+  height: 62px;
+  padding: 0 6px;
+  border-radius: 999px;
 }
 .tab {
   flex: 1;
@@ -49,16 +51,20 @@ const TABS = computed(() => [
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
-  color: var(--c-muted);
+  gap: 1px;
+  height: 50px;
+  border-radius: 999px;
+  color: var(--c-text);
   text-decoration: none;
   -webkit-touch-callout: none;
+  transition: background-color 0.2s, color 0.2s;
 }
 .tab:hover {
   text-decoration: none;
 }
 .tab.router-link-active {
   color: var(--c-primary);
+  background: var(--c-primary-soft);
 }
 .tab__icon {
   position: relative;
@@ -67,7 +73,7 @@ const TABS = computed(() => [
 .tab__badge {
   position: absolute;
   top: -4px;
-  left: 16px;
+  left: 14px;
   height: 18px;
   min-width: 18px;
   line-height: 18px;
@@ -75,7 +81,7 @@ const TABS = computed(() => [
 }
 .tab__label {
   font-size: 0.625rem;
-  font-weight: 500;
+  font-weight: 600;
   letter-spacing: 0.01em;
 }
 </style>

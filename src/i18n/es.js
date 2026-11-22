@@ -250,6 +250,8 @@ export default {
     accents: { green: 'Verde', teal: 'Turquesa', blue: 'Azul', indigo: 'Índigo', purple: 'Morado', pink: 'Rosa', red: 'Rojo', orange: 'Naranja', graphite: 'Grafito' },
     tone: 'Fondo', tones: { neutral: 'Neutro', paper: 'Papel', sage: 'Salvia', sky: 'Cielo', lavender: 'Lavanda', rose: 'Rosado' },
     canvas: 'Fondo del árbol', canvases: { dots: 'Puntos', grid: 'Cuadrícula', plain: 'Liso' },
+    glass: 'Cristal', glassClear: 'Transparente', glassTinted: 'Tintado',
+    glassHint: 'Como en iOS 27: más transparente deja ver el color del fondo; más tintado se lee mejor.',
     textSize: 'Tamaño del texto', sizes: { small: 'Pequeño', normal: 'Normal', large: 'Grande' },
     reset: 'Restablecer la apariencia',
   },

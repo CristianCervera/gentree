@@ -115,15 +115,13 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  border-radius: var(--radius-xl);
-  background: var(--c-surface);
-  box-shadow: var(--shadow-lg);
+  border-radius: 32px;
+  background: var(--glass-strong);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-ring), var(--shadow-lg);
   outline: none;
   animation: sheet-in 0.32s var(--ease);
-}
-:root[data-theme='dark'] .sheet {
-  background: #1c1c1e;
-  box-shadow: var(--shadow-lg), inset 0 0 0 1px rgba(255, 255, 255, 0.06);
 }
 .sheet__header {
   position: relative;
@@ -193,7 +191,7 @@ onBeforeUnmount(() => {
     display: grid;
     grid-template-columns: 1fr auto 1fr;
     grid-template-rows: auto auto minmax(0, 1fr) auto;
-    border-radius: 12px 12px 0 0;
+    border-radius: 32px 32px 0 0;
     animation: sheet-up 0.4s var(--ease);
   }
   /* Tirador */
