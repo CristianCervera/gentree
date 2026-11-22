@@ -47,6 +47,7 @@ const RANK_GAP = 96; // entre generaciones (espacio para las líneas)
  * 2. Los hermanos forman un grupo, separado de las demás familias.
  * 3. En cada pareja, quien tiene a sus padres en el árbol se coloca del lado de sus padres.
  * 4. Los hijos cuelgan de un punto de unión bajo la pareja.
+ * 5. Los hermanos se ordenan por edad, del mayor (izquierda) al menor (derecha).
  * La posición de cada bloque la calcula dagre sobre este grafo simplificado (bloques y familias).
  */
 export function layoutFamily(persons, relationships, { rootId = null } = {}) {
@@ -100,6 +101,8 @@ export function layoutFamily(persons, relationships, { rootId = null } = {}) {
 
   // Miembro «de sangre» de cada bloque: el que tiene a sus padres en el árbol (decide su familia)
   const bloodMember = (grp) => grp.members.find((m) => parentsOf.has(m));
+  const birthOf = new Map(persons.map((p) => [p.id, p.birthDate || null]));
+  const constraints = [];
   for (const u of unions) {
     if (!u.children.length) continue;
     const from = groupOf.get(u.parents[0]);
@@ -116,8 +119,15 @@ export function layoutFamily(persons, relationships, { rootId = null } = {}) {
       }
     }
     if (used) g.setNode(cluster, { paddingLeft: CLUSTER_GAP / 2, paddingRight: CLUSTER_GAP / 2, paddingTop: 0, paddingBottom: 0 });
+    // Hermanos de mayor a menor, de izquierda a derecha (sin fecha conocida, al final)
+    const siblings = u.children
+      .filter((c) => g.parent(groupOf.get(c).id) === cluster && bloodMember(groupOf.get(c)) === c)
+      .sort((a, b) => compareBirth(birthOf.get(a), birthOf.get(b)));
+    for (let i = 1; i < siblings.length; i++) {
+      constraints.push({ left: groupOf.get(siblings[i - 1]).id, right: groupOf.get(siblings[i]).id });
+    }
   }
-  dagre.layout(g);
+  dagre.layout(g, { constraints });
 
   /* 3. Posiciones de cada persona dentro de su bloque */
   const pos = new Map();
@@ -161,6 +171,12 @@ export function layoutFamily(persons, relationships, { rootId = null } = {}) {
     data: { person: p, isRoot: p.id === rootId },
   }));
   return { nodes, edges: familyEdges(unions, pos) };
+}
+
+/** Orden por fecha de nacimiento (más antigua primero); las desconocidas van al final. */
+function compareBirth(a, b) {
+  if (a && b) return a < b ? -1 : a > b ? 1 : 0;
+  return a ? -1 : b ? 1 : 0;
 }
 
 /**
@@ -289,7 +305,8 @@ export function getRelatives(personId, persons, relationships) {
   );
   const siblings = [...siblingIds].map((id) => ({ person: byId.get(id) }));
   const clean = (list) => list.filter((x) => x.person);
-  return { parents: clean(parents), partners: clean(partners), children: clean(children), siblings: clean(siblings) };
+  const byAge = (list) => clean(list).sort((x, y) => compareBirth(x.person.birthDate, y.person.birthDate));
+  return { parents: clean(parents), partners: clean(partners), children: byAge(children), siblings: byAge(siblings) };
 }
 
 const PARTICLES = new Set(['de', 'del', 'la', 'las', 'los', 'y', 'van', 'von', 'da', 'di']);

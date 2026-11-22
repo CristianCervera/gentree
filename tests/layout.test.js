@@ -121,3 +121,29 @@ describe('layoutFamily (disposición genealógica)', () => {
     noOverlaps(a);
   });
 });
+
+describe('orden de los hermanos por edad', () => {
+  const born = { a: '1990-05-01', b: '1985-01-10', c: '1995-12-31', d: null, e: '1988-07-07' };
+  const people = ['dad', 'mom', 'a', 'b', 'c', 'd', 'e', 'bW', 'kidB', 'cH', 'kidC1', 'kidC2'];
+  const rels = [
+    cpl('dad', 'mom'),
+    ...['a', 'b', 'c', 'd', 'e'].flatMap((k) => [par('dad', k), par('mom', k)]),
+    cpl('b', 'bW'), par('b', 'kidB'), par('bW', 'kidB'),
+    cpl('c', 'cH'), par('c', 'kidC2'), par('cH', 'kidC2'), par('c', 'kidC1'), par('cH', 'kidC1'),
+  ];
+  const extra = { kidC1: '2020-01-01', kidC2: '2018-01-01' };
+  const { nodes } = layoutFamily(
+    people.map((id) => ({ ...P(id), birthDate: born[id] ?? extra[id] ?? null })),
+    rels,
+  );
+  const x = Object.fromEntries(nodes.map((n) => [n.id, n.position.x]));
+
+  it('de mayor a menor, de izquierda a derecha; sin fecha al final', () => {
+    const order = ['b', 'e', 'a', 'c', 'd'];
+    for (let i = 1; i < order.length; i++) expect(x[order[i - 1]], `${order[i - 1]} antes que ${order[i]}`).toBeLessThan(x[order[i]]);
+  });
+
+  it('también en la siguiente generación', () => {
+    expect(x.kidC2).toBeLessThan(x.kidC1);
+  });
+});

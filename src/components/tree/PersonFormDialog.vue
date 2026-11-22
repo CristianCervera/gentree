@@ -77,6 +77,8 @@ const SEXES = [
   { value: 'female', label: 'person.sex.female' },
 ];
 const today = new Date().toISOString().slice(0, 10);
+// Nombre, sexo y fecha de nacimiento son obligatorios
+const complete = computed(() => Boolean(form.name.trim() && form.sex && form.birthDate));
 const photoFile = ref(null);
 const removePhoto = ref(false);
 const preview = ref(null);
@@ -206,16 +208,16 @@ async function submit() {
       </div>
       <p v-if="inheritHint" class="inherit"><AppIcon name="tree" :size="14" :stroke="2" />{{ inheritHint }}</p>
       <div class="field">
-        <span id="psex-label" class="label">{{ t('person.form.sex') }}</span>
-        <div class="segmented segmented--fit" role="radiogroup" aria-labelledby="psex-label">
+        <span id="psex-label" class="label">{{ t('person.form.sex') }} *</span>
+        <div class="segmented segmented--fit" role="radiogroup" aria-labelledby="psex-label" aria-required="true">
           <label v-for="s in SEXES" :key="s.value">
-            <input v-model="form.sex" type="radio" name="psex" :value="s.value" />{{ t(s.label) }}
+            <input v-model="form.sex" type="radio" name="psex" :value="s.value" required />{{ t(s.label) }}
           </label>
         </div>
       </div>
       <div class="field">
-        <label for="pbirth">{{ t('person.form.birthDate') }}</label>
-        <input id="pbirth" v-model="form.birthDate" type="date" :max="form.deathDate || today" min="1000-01-01" />
+        <label for="pbirth">{{ t('person.form.birthDate') }} *</label>
+        <input id="pbirth" v-model="form.birthDate" type="date" required :max="form.deathDate || today" min="1000-01-01" />
       </div>
       <label class="switch-row">
         <span>{{ t('person.form.deceased') }}</span>
@@ -249,7 +251,7 @@ async function submit() {
     </form>
     <template #footer>
       <button class="btn" type="button" @click="emit('close')">{{ t('common.cancel') }}</button>
-      <button class="btn btn-primary" type="submit" form="person-form" :disabled="saving || !form.name.trim()">
+      <button class="btn btn-primary" type="submit" form="person-form" :disabled="saving || !complete">
         {{ saving ? t('common.saving') : editing ? t('person.form.saveChanges') : t('common.add') }}
       </button>
     </template>
