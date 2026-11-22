@@ -8,7 +8,7 @@ La API vive en el repositorio [`gentree-back`](https://github.com/CristianCerver
 - **Cuentas**: registro con usuario y contraseña o acceso con Google.
 - **Árboles genealógicos**: cada usuario puede crear varios árboles, empezando por sí mismo
   o por cualquier otra persona. Son privados por defecto.
-- **Personas como nodos**: nombre (obligatorio), breve descripción y foto opcional.
+- **Personas como nodos**: nombre y sexo (obligatorios); apellidos, fechas de nacimiento y fallecimiento (exactas o solo el año), breve descripción y foto, opcionales.
   Desde la ficha de una persona se añaden progenitores, parejas, hijos y hermanos en cualquier
   momento, o se relaciona con alguien que ya está en el árbol.
 - **Nombre, dos apellidos, sexo, fecha de nacimiento y fallecimiento** por persona (todo opcional salvo el nombre).
