@@ -31,7 +31,9 @@ const age = computed(() => {
 
 // Con solo el año de nacimiento, la edad es aproximada: «~36 años»
 const yearOnly = computed(() => isYearOnly(props.person.birthDate));
-const ageN = computed(() => ({ n: yearOnly.value ? `~${age.value}` : age.value }));
+const ageN = computed(() => ({
+  n: yearOnly.value || (props.person.deceased && isYearOnly(props.person.deathDate)) ? `~${age.value}` : age.value,
+}));
 
 /**
  * «Expareja · boda en 1985 · divorcio en 1995». Si una de las dos personas ha fallecido sin
@@ -101,7 +103,8 @@ const groups = computed(() =>
         </span>
         <span v-if="person.deceased" class="badge badge-deceased">
           <template v-if="person.deathDate">
-            † {{ t('person.diedOn', { date: formatDate(person.deathDate, locale) }) }}
+            †
+            {{ isYearOnly(person.deathDate) ? t('person.diedIn', { year: person.deathDate }) : t('person.diedOn', { date: formatDate(person.deathDate, locale) }) }}
             <template v-if="age !== null"> {{ t('person.diedAged', ageN, age) }}</template>
           </template>
           <template v-else>† {{ t('person.deceased') }}</template>
