@@ -94,16 +94,16 @@ async function submit() {
           </div>
         </div>
         <div class="field">
-          <span id="rsex-label" class="label">{{ t('person.form.sex') }}</span>
-          <div class="segmented segmented--fit" role="radiogroup" aria-labelledby="rsex-label">
+          <span id="rsex-label" class="label">{{ t('person.form.sex') }} *</span>
+          <div class="segmented segmented--fit" role="radiogroup" aria-labelledby="rsex-label" aria-required="true">
             <label v-for="s in SEXES" :key="s.value">
-              <input v-model="form.person.sex" type="radio" name="rsex" :value="s.value" />{{ t(s.label) }}
+              <input v-model="form.person.sex" type="radio" name="rsex" :value="s.value" required />{{ t(s.label) }}
             </label>
           </div>
         </div>
         <div class="field">
-          <label for="rbirth">{{ t('person.form.birthDate') }}</label>
-          <input id="rbirth" v-model="form.person.birthDate" type="date" :max="today" min="1000-01-01" />
+          <label for="rbirth">{{ t('person.form.birthDate') }} *</label>
+          <input id="rbirth" v-model="form.person.birthDate" type="date" required :max="today" min="1000-01-01" />
         </div>
         <div class="field">
           <label for="rdesc">{{ t('person.form.description') }} <span class="hint">({{ t('common.optional') }})</span></label>
@@ -114,7 +114,7 @@ async function submit() {
     </form>
     <template #footer>
       <button class="btn" type="button" @click="emit('close')">{{ t('common.cancel') }}</button>
-      <button class="btn btn-primary" type="submit" form="create-tree" :disabled="saving || !form.name.trim() || !form.person.name.trim()">
+      <button class="btn btn-primary" type="submit" form="create-tree" :disabled="saving || !form.name.trim() || !form.person.name.trim() || !form.person.sex || !form.person.birthDate">
         {{ t('trees.create.submit') }}
       </button>
     </template>
