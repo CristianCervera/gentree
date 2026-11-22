@@ -79,6 +79,12 @@ export default {
     confirmDeletePersonTitle: '¿Eliminar a {name}?', confirmDeletePersonText: 'También se borrarán sus relaciones con el resto del árbol.',
   },
   person: {
+    surnames: {
+      title: 'Este apellido lo llevan también otras personas | Este apellido lo lleva también 1 persona | Este apellido lo llevan también {n} personas',
+      message: 'Lo comparten por herencia: {list}. ¿Lo cambias también en ellas?',
+      more: '{n} más', all: 'Cambiar en todas', onlyThis: 'Solo en {name}',
+      updated: 'Apellido actualizado | Apellido actualizado también en 1 persona | Apellido actualizado también en {n} personas',
+    },
     extramaritalBadge: 'Fuera del matrimonio',
     noDescription: 'Sin descripción.',
     sex: { female: 'Mujer', male: 'Hombre' },
