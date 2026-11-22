@@ -12,6 +12,8 @@ const props = defineProps({
   y: { type: Number, required: true },
   title: { type: String, default: '' },
   items: { type: Array, required: true },
+  // El menú se alinea por su borde derecho con `x` (p. ej. bajo un botón en la esquina)
+  alignRight: Boolean,
 });
 const emit = defineEmits(['select', 'close']);
 
@@ -43,8 +45,9 @@ onMounted(async () => {
   if (!narrow && el.value) {
     // Mantiene el menú dentro de la ventana
     const r = el.value.getBoundingClientRect();
+    const left = props.alignRight ? props.x - r.width : props.x;
     pos.value = {
-      left: Math.max(8, Math.min(props.x, innerWidth - r.width - 8)),
+      left: Math.max(8, Math.min(left, innerWidth - r.width - 8)),
       top: Math.max(8, Math.min(props.y, innerHeight - r.height - 8)),
     };
   }

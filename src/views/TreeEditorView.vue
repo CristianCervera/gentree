@@ -48,6 +48,23 @@ const shareOpen = ref(false);
 const settingsOpen = ref(false);
 const unionDialog = ref(null); // { union, a, b }
 const kinshipDialog = ref(null); // { initialA }
+// Menú con todas las opciones del árbol (botón «⋯» de la barra)
+const treeMenu = ref(null); // { x, y }
+const treeMenuBtn = ref(null);
+let treeMenuClosedAt = 0;
+function toggleTreeMenu() {
+  // El clic que cierra el menú (fuera de él) no debe volver a abrirlo
+  if (treeMenu.value || Date.now() - treeMenuClosedAt < 250) {
+    treeMenu.value = null;
+    return;
+  }
+  const rect = treeMenuBtn.value.getBoundingClientRect();
+  treeMenu.value = { x: rect.right, y: rect.bottom + 6 };
+}
+function closeTreeMenu() {
+  treeMenu.value = null;
+  treeMenuClosedAt = Date.now();
+}
 // Camino de parentesco resaltado en el árbol (ids de persona, en orden)
 const kinPath = ref([]);
 
@@ -204,6 +221,38 @@ const menuItems = computed(() => {
     { id: 'delete', label: t('person.deleteFromTree'), icon: 'trash', danger: true },
   ];
 });
+
+const treeMenuItems = computed(() => {
+  const items = [];
+  if (canEdit.value) items.push({ id: 'add', label: t('person.form.addTitle'), icon: 'plus' });
+  items.push(
+    { id: 'search', label: t('search.title'), icon: 'search' },
+    { id: 'kinship', label: t('kinship.title'), icon: 'people' },
+  );
+  const manage = [];
+  if (tree.value?.role === 'owner') manage.push({ id: 'share', label: t('editor.share'), icon: 'share' });
+  if (canEdit.value) manage.push({ id: 'settings', label: t('treeSettings.title'), icon: 'gear' });
+  if (manage.length) items.push({ divider: true }, ...manage);
+  const layoutItems = [];
+  if (canEdit.value && !finePointer && persons.value.length) {
+    layoutItems.push({ id: 'move', label: moveMode.value ? t('editor.move.stop') : t('editor.move.mode'), icon: 'move' });
+  }
+  if (canEdit.value && hasManual.value) layoutItems.push({ id: 'autoLayout', label: t('editor.move.reset'), icon: 'autoLayout' });
+  if (finePointer) layoutItems.push({ id: 'shortcuts', label: t('shortcuts.title'), icon: 'keyboard' });
+  if (layoutItems.length) items.push({ divider: true }, ...layoutItems);
+  return items;
+});
+function onTreeMenuSelect(action) {
+  closeTreeMenu();
+  if (action === 'add') personDialog.value = {};
+  else if (action === 'search') searchOpen.value = true;
+  else if (action === 'kinship') kinshipDialog.value = { initialA: selectedId.value || tree.value.rootPersonId || '' };
+  else if (action === 'share') shareOpen.value = true;
+  else if (action === 'settings') settingsOpen.value = true;
+  else if (action === 'move') moveMode.value = !moveMode.value;
+  else if (action === 'autoLayout') resetLayout();
+  else if (action === 'shortcuts') helpOpen.value = true;
+}
 
 function onMenuSelect(action) {
   const id = menu.value.personId;
@@ -564,26 +613,6 @@ watch(
           <button class="zoom__btn" data-action="fit" :aria-label="t('editor.fitViewTitle')" :title="t('editor.fitViewTitle')" @click="fitAll()">
             <AppIcon name="fit" :size="18" :stroke="2" />
           </button>
-          <button
-            v-if="canEdit && !finePointer && persons.length"
-            class="zoom__btn"
-            :class="{ 'zoom__btn--on': moveMode }"
-            :aria-pressed="moveMode"
-            :aria-label="t('editor.move.mode')"
-            :title="t('editor.move.mode')"
-            @click="moveMode = !moveMode"
-          >
-            <AppIcon name="move" :size="18" :stroke="2" />
-          </button>
-          <button
-            v-if="canEdit && hasManual"
-            class="zoom__btn"
-            :aria-label="t('editor.move.reset')"
-            :title="t('editor.move.reset')"
-            @click="resetLayout"
-          >
-            <AppIcon name="autoLayout" :size="18" :stroke="2" />
-          </button>
         </div>
         <Transition name="fade">
           <div v-if="kinPath.length" class="move-banner material" role="status">
@@ -624,29 +653,17 @@ watch(
           </p>
         </div>
         <div class="navbar__actions">
-          <button class="icon-btn" :title="`${t('search.title')} (/)`" :aria-label="t('search.title')" data-action="search" @click="searchOpen = !searchOpen">
-            <AppIcon name="search" :size="21" />
-          </button>
           <button
+            ref="treeMenuBtn"
             class="icon-btn"
-            data-action="kinship"
-            :title="t('kinship.title')"
-            :aria-label="t('kinship.title')"
-            @click="kinshipDialog = { initialA: selectedId || tree.rootPersonId || '' }"
+            data-action="tree-menu"
+            aria-haspopup="menu"
+            :aria-expanded="Boolean(treeMenu)"
+            :title="t('editor.menu.more')"
+            :aria-label="t('editor.menu.more')"
+            @click="toggleTreeMenu"
           >
-            <AppIcon name="people" :size="22" />
-          </button>
-          <button class="icon-btn hide-touch" :title="`${t('shortcuts.title')} (?)`" :aria-label="t('shortcuts.title')" @click="helpOpen = true">
-            <AppIcon name="keyboard" :size="22" />
-          </button>
-          <button v-if="canEdit" class="icon-btn" data-action="add" :title="t('person.form.addTitle')" :aria-label="t('person.form.addTitle')" @click="personDialog = {}">
-            <AppIcon name="plus" :size="22" :stroke="2.1" />
-          </button>
-          <button v-if="canEdit" class="icon-btn" :title="t('treeSettings.title')" :aria-label="t('treeSettings.title')" @click="settingsOpen = true">
-            <AppIcon name="gear" :size="21" />
-          </button>
-          <button v-if="tree.role === 'owner'" class="icon-btn" :title="t('editor.share')" :aria-label="t('editor.share')" @click="shareOpen = true">
-            <AppIcon name="share" :size="21" />
+            <AppIcon name="ellipsisCircle" :size="24" />
           </button>
         </div>
       </header>
@@ -689,6 +706,16 @@ watch(
         :items="menuItems"
         @select="onMenuSelect"
         @close="menu = null"
+      />
+      <ContextMenu
+        v-if="treeMenu"
+        :x="treeMenu.x"
+        :y="treeMenu.y"
+        :title="tree.name"
+        :items="treeMenuItems"
+        align-right
+        @select="onTreeMenuSelect"
+        @close="closeTreeMenu"
       />
       <KinshipDialog
         v-if="kinshipDialog"
@@ -853,11 +880,6 @@ watch(
 }
 .zoom__btn:hover {
   background: var(--c-fill);
-}
-.zoom__btn--on,
-.zoom__btn--on:hover {
-  background: var(--c-primary);
-  color: var(--c-on-primary);
 }
 .move-banner {
   position: absolute;
