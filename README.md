@@ -37,6 +37,10 @@ La API vive en el repositorio [`gentree-back`](https://github.com/CristianCerver
   inferior y la ficha de la persona ocupa la mitad baja de la pantalla. Es una **PWA instalable**
   (manifest e iconos) y respeta las zonas seguras del notch.
 
+- **Parejas y divorcios:** cada relación de pareja puede ser *Pareja* o *Expareja*, con fecha de boda y de divorcio
+  (al añadir la pareja o después, con el lápiz junto a ella en la ficha). Las exparejas se dibujan con línea
+  discontinua y la marca «//», y los años aparecen sobre la línea. Las parejas encadenadas (dos divorciados que se
+  vuelven a casar) se colocan en fila, cada persona junto a sus parejas y cada hijo bajo sus dos progenitores.
 - **Mover personas en el árbol:** basta con arrastrarlas (en móvil, activando antes el modo «Mover» del panel
   de zoom, para que arrastrar siga desplazando el lienzo). Las líneas siguen a la tarjeta y la posición se guarda en
   el árbol para todos. «Volver a su sitio» (menú contextual) o «Ordenar automáticamente» deshacen los cambios.

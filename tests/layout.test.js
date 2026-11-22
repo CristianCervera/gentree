@@ -169,3 +169,65 @@ describe('posiciones manuales (personas arrastradas)', () => {
     expect(shifted.edges.find((e) => e.data.couple).data.couple).toMatch(/^M[\d.]+,[\d.]+ H[\d.]+ V[\d.]+ H[\d.]+$/);
   });
 });
+
+describe('divorcios y nuevas parejas', () => {
+  const exRel = (a, b, extra = {}) => ({ ...cpl(a, b), status: 'ex', ...extra });
+  const rowOrder = (nodes, ids) => nodes.filter((n) => ids.includes(n.id)).sort((a, b) => a.position.x - b.position.x).map((n) => n.id);
+
+  it('dos divorciados que se vuelven a casar quedan en cadena, cada uno junto a sus parejas', () => {
+    for (const order of [['ana', 'luis', 'eva', 'pedro'], ['pedro', 'eva', 'luis', 'ana'], ['luis', 'pedro', 'ana', 'eva']]) {
+      const people = [...order, 'hijo1', 'hijo2', 'hijo3'];
+      const rels = [
+        exRel('ana', 'luis', { marriageDate: '1985-05-01', divorceDate: '1995-01-01' }), cpl('luis', 'eva'), cpl('ana', 'pedro'),
+        par('ana', 'hijo1'), par('luis', 'hijo1'), par('luis', 'hijo2'), par('eva', 'hijo2'), par('ana', 'hijo3'), par('pedro', 'hijo3'),
+      ];
+      const { nodes, at } = layout(people, rels);
+      const row = rowOrder(nodes, ['ana', 'luis', 'eva', 'pedro']).join('-');
+      expect(['eva-luis-ana-pedro', 'pedro-ana-luis-eva'], row).toContain(row);
+      noOverlaps(at);
+      // Cada hijo bajo sus dos progenitores
+      for (const [kid, a, b] of [['hijo1', 'ana', 'luis'], ['hijo2', 'luis', 'eva'], ['hijo3', 'ana', 'pedro']]) {
+        // El centro del hijo cae entre los centros de sus dos progenitores
+        const [lo, hi] = [at[a].x, at[b].x].sort((m, n) => m - n).map((x) => x + PERSON_W / 2);
+        expect(at[kid].x + PERSON_W / 2, kid).toBeGreaterThanOrEqual(lo);
+        expect(at[kid].x + PERSON_W / 2, kid).toBeLessThanOrEqual(hi);
+      }
+    }
+  });
+
+  it('cadena de cinco personas', () => {
+    const people = ['a', 'b', 'c', 'd', 'e'];
+    const rels = [cpl('c', 'd'), exRel('a', 'b'), exRel('b', 'c'), cpl('d', 'e')];
+    const row = rowOrder(layout(people, rels).nodes, people).join('');
+    expect(['abcde', 'edcba']).toContain(row);
+  });
+
+  it('una persona con tres parejas queda en el centro', () => {
+    const { nodes } = layout(['x', 'p1', 'p2', 'p3'], [exRel('x', 'p1'), exRel('x', 'p2'), cpl('x', 'p3')]);
+    const row = rowOrder(nodes, ['x', 'p1', 'p2', 'p3']);
+    expect([1, 2]).toContain(row.indexOf('x'));
+  });
+
+  it('expareja: línea discontinua con marca «//» y años de boda y divorcio', () => {
+    const { edges, at } = layout(['ana', 'luis'], [exRel('ana', 'luis', { marriageDate: '1985-05-01', divorceDate: '1995-01-01' })]);
+    const e = edges.find((x) => x.data.couple);
+    expect(e.data.ex).toBe(true);
+    expect(e.data.slashes).toBeTruthy();
+    expect(e.data.label).toMatchObject({ marriage: '1985', divorce: '1995' });
+    // Hay sitio para los años entre las dos tarjetas
+    expect(Math.abs(at.ana.x - at.luis.x) - PERSON_W).toBeGreaterThanOrEqual(80);
+  });
+
+  it('divorcio sin hijos ni fechas: también se marca', () => {
+    const { edges } = layout(['ana', 'luis'], [exRel('ana', 'luis')]);
+    const e = edges.find((x) => x.data.couple);
+    expect(e.data).toMatchObject({ ex: true, label: null });
+    expect(e.data.slashes).toBeTruthy();
+  });
+
+  it('una pareja actual sin fechas no cambia', () => {
+    const { edges, at } = layout(['ana', 'luis'], [cpl('ana', 'luis')]);
+    expect(edges[0].data).toMatchObject({ ex: false, slashes: null, label: null });
+    expect(Math.abs(at.ana.x - at.luis.x)).toBe(PERSON_W + 40);
+  });
+});

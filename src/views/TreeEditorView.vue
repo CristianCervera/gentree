@@ -21,6 +21,7 @@ import PersonFormDialog from '@/components/tree/PersonFormDialog.vue';
 import LinkDialog from '@/components/tree/LinkDialog.vue';
 import ShareDialog from '@/components/tree/ShareDialog.vue';
 import TreeSettingsDialog from '@/components/tree/TreeSettingsDialog.vue';
+import UnionDialog from '@/components/tree/UnionDialog.vue';
 import AppIcon from '@/components/AppIcon.vue';
 import { confirmDialog, confirmState } from '@/services/confirm.js';
 
@@ -43,6 +44,7 @@ const personDialog = ref(null); // { person } | { relation, relative, partners }
 const linkOpen = ref(false);
 const shareOpen = ref(false);
 const settingsOpen = ref(false);
+const unionDialog = ref(null); // { union, a, b }
 
 const treeId = computed(() => route.params.id);
 const canEdit = computed(() => tree.value && tree.value.role !== 'viewer');
@@ -383,6 +385,12 @@ async function onLinkSaved() {
   toast.success(t('editor.linked'));
 }
 
+async function onUnionSaved() {
+  unionDialog.value = null;
+  await load({ silent: true });
+  toast.success(t('union.saved'));
+}
+
 async function unlink(rel) {
   try {
     await treesApi.removeRelationship(treeId.value, rel.relId);
@@ -609,6 +617,7 @@ watch(
           @add="openAdd"
           @link="linkOpen = true"
           @unlink="unlink"
+          @edit-union="(r) => (unionDialog = { union: r.union, a: selected, b: r.person })"
           @make-root="makeRoot"
           @delete="deletePerson"
           @drag-start="onSheetDrag"
@@ -624,6 +633,15 @@ watch(
         :items="menuItems"
         @select="onMenuSelect"
         @close="menu = null"
+      />
+      <UnionDialog
+        v-if="unionDialog"
+        :tree-id="treeId"
+        :union="unionDialog.union"
+        :a="unionDialog.a"
+        :b="unionDialog.b"
+        @close="unionDialog = null"
+        @saved="onUnionSaved"
       />
       <ShortcutsDialog v-if="helpOpen" :can-edit="canEdit" @close="helpOpen = false" />
 

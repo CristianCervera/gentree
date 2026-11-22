@@ -211,4 +211,11 @@ export default {
       user_delete: 'Eliminó la cuenta de {target}', tree_delete: 'Eliminó el árbol «{target}»',
     },
   },
+  union: {
+    title: 'Relación de pareja', withName: 'Relación con {name}', status: 'Estado',
+    current: 'Pareja', ex: 'Expareja', marriageDate: 'Fecha de boda', divorceDate: 'Fecha de divorcio',
+    hint: 'Las exparejas se dibujan con una línea discontinua y la marca «//». Sus hijos siguen siendo de los dos.',
+    marriedShort: 'boda {year}', divorcedShort: 'div. {year}', weddingIn: 'boda en {year}', divorceIn: 'divorcio en {year}',
+    saved: 'Relación actualizada',
+  },
 };

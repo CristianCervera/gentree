@@ -211,4 +211,11 @@ export default {
       user_delete: 'Deleted {target}’s account', tree_delete: 'Deleted the tree “{target}”',
     },
   },
+  union: {
+    title: 'Partner relationship', withName: 'Relationship with {name}', status: 'Status',
+    current: 'Partner', ex: 'Ex-partner', marriageDate: 'Wedding date', divorceDate: 'Divorce date',
+    hint: 'Ex-partners are drawn with a dashed line and a “//” mark. Their children still belong to both.',
+    marriedShort: 'm. {year}', divorcedShort: 'div. {year}', weddingIn: 'married {year}', divorceIn: 'divorced {year}',
+    saved: 'Relationship updated',
+  },
 };
