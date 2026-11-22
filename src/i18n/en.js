@@ -79,6 +79,7 @@ export default {
     confirmDeletePersonTitle: 'Delete {name}?', confirmDeletePersonText: 'Their relationships with the rest of the tree will also be removed.',
   },
   person: {
+    extramaritalBadge: 'Born outside marriage',
     noDescription: 'No description.',
     sex: { female: 'Female', male: 'Male' },
     bornOn: 'Born {date}',
@@ -98,7 +99,7 @@ export default {
       parent: 'Add a parent of {name}', child: 'Add a child of {name}', partner: 'Add a partner of {name}', sibling: 'Add a sibling of {name}',
       uploadPhoto: 'Upload photo', changePhoto: 'Change photo', removePhoto: 'Remove', photoHint: 'Optional · JPG, PNG, WEBP or GIF · max 5 MB',
       photoTooBig: 'The photo exceeds the maximum size (5 MB)',
-      name: 'First name', firstSurname: 'First surname', secondSurname: 'Second surname', sex: 'Sex', birthDate: 'Date of birth', deceased: 'Deceased', deathDate: 'Date of death', swapSurnames: 'Swap surnames',
+      name: 'First name', firstSurname: 'First surname', secondSurname: 'Second surname', sex: 'Sex', birthDate: 'Date of birth', deceased: 'Deceased', extramarital: 'Born outside marriage', extramaritalHint: 'Their line in the tree is drawn dotted.', deathDate: 'Date of death', swapSurnames: 'Swap surnames',
       inheritFrom: 'Surname inherited from {name}', inheritFather: '{name}’s first surname, the one from the father', inheritMother: '{name}’s second surname, the one from the mother', parentHint: 'Choose male or female: the father takes {name}’s first surname and the mother the second.', inheritSame: 'Same surnames as {name}', inheritBoth: 'Surnames inherited from {a} and {b}',
       description: 'Short description', descriptionPlaceholder: 'Birthplace, occupation, anecdotes…',
       otherParent: 'Other parent', onlyParent: 'Only {name}', bothParents: '{a} and {b}',
@@ -215,7 +216,7 @@ export default {
     title: 'Partner relationship', withName: 'Relationship with {name}', status: 'Status',
     current: 'Partner', ex: 'Ex-partner', marriageDate: 'Wedding date', divorceDate: 'Divorce date',
     hint: 'Ex-partners are drawn with a dashed line and a “//” mark. Their children still belong to both.',
-    marriedShort: 'm. {year}', divorcedShort: 'div. {year}', weddingIn: 'married {year}', divorceIn: 'divorced {year}',
+    marriedShort: 'm. {year}', divorcedShort: 'div. {year}', weddingIn: 'married {year}', divorceIn: 'divorced {year}', untilDeath: 'until death', untilDeathIn: 'until {year} (†)',
     saved: 'Relationship updated',
   },
 };

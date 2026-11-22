@@ -231,3 +231,62 @@ describe('divorcios y nuevas parejas', () => {
     expect(Math.abs(at.ana.x - at.luis.x)).toBe(PERSON_W + 40);
   });
 });
+
+describe('viudos que se vuelven a casar e hijos fuera del matrimonio', () => {
+  it('viudo con hijos de dos matrimonios: cada hijo bajo su pareja', () => {
+    const people = ['juan', 'maria', 'rosa', 'h1', 'h2', 'h3'];
+    const rels = [
+      cpl('juan', 'maria'), cpl('juan', 'rosa'),
+      par('juan', 'h1'), par('maria', 'h1'), par('juan', 'h2'), par('maria', 'h2'), par('juan', 'h3'), par('rosa', 'h3'),
+    ];
+    const { nodes, at } = layout(people, rels);
+    const row = nodes.filter((n) => ['juan', 'maria', 'rosa'].includes(n.id)).sort((a, b) => a.position.x - b.position.x).map((n) => n.id);
+    expect(row[1]).toBe('juan');
+    // Los hijos de cada matrimonio quedan del lado de esa esposa
+    const rosaLeft = at.rosa.x < at.juan.x;
+    for (const kid of ['h1', 'h2']) expect(at.h3.x < at[kid].x, kid).toBe(rosaLeft);
+    noOverlaps(at);
+  });
+
+  it('las bajadas de los hijos fuera del matrimonio van aparte', () => {
+    const persons = ['papa', 'mama', 'a', 'b'].map((id) => ({ ...P(id), extramarital: id === 'b' }));
+    const rels = [cpl('papa', 'mama'), par('papa', 'a'), par('mama', 'a'), par('papa', 'b'), par('mama', 'b')];
+    const { edges, nodes } = layoutFamily(persons, rels);
+    const e = edges.find((x) => x.data.children);
+    const bx = nodes.find((n) => n.id === 'b').position.x + PERSON_W / 2;
+    const ax = nodes.find((n) => n.id === 'a').position.x + PERSON_W / 2;
+    expect(e.data.childrenEx).toContain(`M${bx},`);
+    expect(e.data.childrenEx).not.toContain(`M${ax},`);
+    expect(e.data.children).toContain(`M${ax},`);
+    expect(e.data.informal).toBe(false);
+  });
+
+  it('amante sin relación de pareja con un hijo fuera del matrimonio: trazo informal', () => {
+    const persons = ['juan', 'esposa', 'amante', 'hijo'].map((id) => ({ ...P(id), extramarital: id === 'hijo' }));
+    const rels = [cpl('juan', 'esposa'), par('juan', 'hijo'), par('amante', 'hijo')];
+    const { edges } = layoutFamily(persons, rels);
+    const lover = edges.find((x) => x.data.childrenEx);
+    expect(lover.data).toMatchObject({ informal: true, children: null });
+    const marriage = edges.find((x) => x.id.includes('esposa'));
+    expect(marriage.data.informal).toBe(false);
+  });
+});
+
+describe('tres parejas: la menos importante por fuera', () => {
+  it('esposas al lado, la amante por fuera y su trazo por debajo de las tarjetas', () => {
+    const persons = ['juan', 'maria', 'rosa', 'lola', 'h1', 'h2', 'andres'].map((id) => ({ ...P(id), extramarital: id === 'andres' }));
+    const rels = [
+      cpl('juan', 'maria'), cpl('juan', 'rosa'),
+      par('juan', 'h1'), par('maria', 'h1'), par('juan', 'h2'), par('rosa', 'h2'),
+      par('juan', 'andres'), par('lola', 'andres'),
+    ];
+    const { nodes, edges } = layoutFamily(persons, rels);
+    const row = nodes.filter((n) => ['juan', 'maria', 'rosa', 'lola'].includes(n.id)).sort((a, b) => a.position.x - b.position.x).map((n) => n.id);
+    const i = row.indexOf('juan');
+    expect([row[i - 1], row[i + 1]].sort()).toEqual(['maria', 'rosa']);
+    expect([row[0], row[3]]).toContain('lola');
+    const lover = edges.find((e) => e.data.informal);
+    // Trazo por debajo: baja desde las tarjetas (V) en lugar de ir a media altura entre ellas
+    expect(lover.data.couple).toMatch(/^M[\d.]+,[\d.]+ V[\d.]+ H[\d.]+ V[\d.]+$/);
+  });
+});

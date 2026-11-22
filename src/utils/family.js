@@ -80,6 +80,13 @@ export function layoutFamily(persons, relationships, { rootId = null } = {}) {
     }
   }
   const unions = buildUnions(persons, relationships);
+  // Importancia de cada pareja para colocarla junto a la persona: pareja actual (0), expareja (1)
+  // o solo progenitores de un mismo hijo, sin relación de pareja (2)
+  const unionInfo = new Map(unions.map((u) => [u.parents.join('|'), u.partner]));
+  const partnerRank = (a, b) => {
+    const info = unionInfo.get([a, b].sort().join('|'));
+    return !info ? 2 : info.status === 'ex' ? 1 : 0;
+  };
 
   /* 1. Bloques de pareja: componentes conexas del grafo de parejas */
   const groupOf = new Map();
@@ -95,7 +102,7 @@ export function layoutFamily(persons, relationships, { rootId = null } = {}) {
       members.push(id);
       partners.get(id).forEach((x) => !groupOf.has(x) && stack.push(x));
     }
-    const group = { id: `group:${groups.length}`, members: arrangeCouple(members, partners) };
+    const group = { id: `group:${groups.length}`, members: arrangeCouple(members, partners, partnerRank) };
     members.forEach((m) => groupOf.set(m, group));
     groups.push(group);
   }
@@ -197,7 +204,8 @@ export function layoutFamily(persons, relationships, { rootId = null } = {}) {
     position: pos.get(p.id),
     data: { person: p, isRoot: p.id === rootId },
   }));
-  return { nodes, edges: familyEdges(unions, pos), unions, auto: pos };
+  const extramarital = new Set(persons.filter((p) => p.extramarital).map((p) => p.id));
+  return { nodes, edges: familyEdges(unions, pos, extramarital), unions, auto: pos, extramarital };
 }
 
 /**
@@ -210,7 +218,7 @@ export function positionedLayout(base, overrides) {
   const pos = new Map(base.auto);
   for (const [id, p] of overrides) if (pos.has(id)) pos.set(id, p);
   const nodes = base.nodes.map((n) => (overrides.has(n.id) ? { ...n, position: pos.get(n.id) } : n));
-  return { ...base, nodes, edges: familyEdges(base.unions, pos) };
+  return { ...base, nodes, edges: familyEdges(base.unions, pos, base.extramarital) };
 }
 
 /** Orden por fecha de nacimiento (más antigua primero); las desconocidas van al final. */
@@ -228,7 +236,7 @@ function compareBirth(a, b) {
  * Si las líneas de reparto de dos familias de la misma generación se solaparían, cada una
  * va a una altura distinta («carriles»), para que nunca parezcan conectadas.
  */
-function familyEdges(unions, pos) {
+function familyEdges(unions, pos, extramarital = new Set()) {
   const cx = (id) => pos.get(id).x + PERSON_W / 2;
   const top = (id) => pos.get(id).y;
   const bottom = (id) => pos.get(id).y + PERSON_H;
@@ -243,7 +251,12 @@ function familyEdges(unions, pos) {
       const [l, r] = ps;
       // Lado a lado (aunque una se haya movido un poco): trazo entre las tarjetas, escalonado si
       // no están a la misma altura. Si no, un trazo por debajo de ambas.
-      const sideBySide = Math.abs(top(l) - top(r)) < PERSON_H * 0.75 && pos.get(r).x >= pos.get(l).x + PERSON_W + 8;
+      const sameRow = (id) => Math.abs(top(id) - top(l)) < PERSON_H * 0.75;
+      // Si hay otra tarjeta en medio, el trazo no puede pasar por detrás: va por debajo de las tarjetas
+      const blocked = [...pos.keys()].some(
+        (id) => id !== l && id !== r && sameRow(id) && pos.get(id).x > pos.get(l).x && pos.get(id).x < pos.get(r).x,
+      );
+      const sideBySide = !blocked && sameRow(r) && pos.get(r).x >= pos.get(l).x + PERSON_W + 8;
       if (sideBySide) {
         const x1 = pos.get(l).x + PERSON_W;
         const x2 = pos.get(r).x;
@@ -310,14 +323,26 @@ function familyEdges(unions, pos) {
 
   const edges = [];
   for (const f of families) {
-    const children = [];
+    // Hijos fuera del matrimonio: su bajada va aparte (punteada). Si todos lo son, también el tronco.
+    let children = null;
+    let childrenEx = null;
+    const allEx = f.kids.length > 0 && f.kids.every((c) => extramarital.has(c));
     if (f.kids.length) {
       const { x: jx, y: jy } = f.junction;
       const trunk = `M${jx},${jy} V${f.busY}`;
       const bus = f.hi - f.lo > 0.5 ? ` M${f.lo},${f.busY} H${f.hi}` : '';
-      const drops = f.kids.map((c) => ` M${cx(c)},${f.busY} V${top(c)}`).join('');
-      children.push(trunk + bus + drops);
+      const drop = (c) => ` M${cx(c)},${f.busY} V${top(c)}`;
+      const legit = f.kids.filter((c) => !extramarital.has(c)).map(drop).join('');
+      const ex = f.kids.filter((c) => extramarital.has(c)).map(drop).join('');
+      if (allEx) childrenEx = trunk + bus + ex;
+      else {
+        children = trunk + bus + legit;
+        childrenEx = ex || null;
+      }
     }
+    // Dos progenitores sin relación de pareja y cuyos hijos son todos extramatrimoniales:
+    // no se dibujan como matrimonio, sino con un trazo punteado
+    const informal = !f.u.partner && allEx;
     edges.push({
       id: `family:${f.u.id}`,
       type: 'family',
@@ -330,7 +355,9 @@ function familyEdges(unions, pos) {
         ex: f.u.partner?.status === 'ex',
         slashes: f.couple?.slashes || null,
         label: f.couple?.label || null,
-        children: children[0] || null,
+        children,
+        childrenEx,
+        informal,
         dot: f.couple && f.kids.length ? f.junction : null,
       },
     });
@@ -339,7 +366,7 @@ function familyEdges(unions, pos) {
 }
 
 /** Ordena los miembros de un bloque: quien tiene más parejas en el centro, el resto a los lados. */
-function arrangeCouple(members, partners) {
+function arrangeCouple(members, partners, partnerRank = () => 0) {
   if (members.length <= 2) return members;
   // Cadena de parejas (p. ej. dos divorciados que se vuelven a casar: Eva–Luis–Ana–Pedro):
   // se recorre de una punta a la otra para que cada persona quede junto a sus parejas
@@ -357,7 +384,8 @@ function arrangeCouple(members, partners) {
   }
   // Varias parejas de una misma persona: ella en el centro y sus parejas a los lados
   const hub = [...members].sort((a, b) => partners.get(b).size - partners.get(a).size)[0];
-  const rest = members.filter((m) => m !== hub);
+  // Con tres o más, alguna no puede quedar pegada: las menos importantes (amantes, exparejas) van por fuera
+  const rest = members.filter((m) => m !== hub).sort((a, b) => partnerRank(hub, b) - partnerRank(hub, a));
   const half = Math.ceil(rest.length / 2);
   return [...rest.slice(0, half), hub, ...rest.slice(half)];
 }

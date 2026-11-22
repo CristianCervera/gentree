@@ -79,6 +79,7 @@ export default {
     confirmDeletePersonTitle: '¿Eliminar a {name}?', confirmDeletePersonText: 'También se borrarán sus relaciones con el resto del árbol.',
   },
   person: {
+    extramaritalBadge: 'Fuera del matrimonio',
     noDescription: 'Sin descripción.',
     sex: { female: 'Mujer', male: 'Hombre' },
     bornOn: 'Nació el {date}',
@@ -98,7 +99,7 @@ export default {
       parent: 'Añadir progenitor de {name}', child: 'Añadir hijo/a de {name}', partner: 'Añadir pareja de {name}', sibling: 'Añadir hermano/a de {name}',
       uploadPhoto: 'Subir foto', changePhoto: 'Cambiar foto', removePhoto: 'Quitar', photoHint: 'Opcional · JPG, PNG, WEBP o GIF · máx. 5 MB',
       photoTooBig: 'La foto supera el tamaño máximo (5 MB)',
-      name: 'Nombre', firstSurname: 'Primer apellido', secondSurname: 'Segundo apellido', sex: 'Sexo', birthDate: 'Fecha de nacimiento', deceased: 'Ha fallecido', deathDate: 'Fecha de fallecimiento', swapSurnames: 'Intercambiar apellidos',
+      name: 'Nombre', firstSurname: 'Primer apellido', secondSurname: 'Segundo apellido', sex: 'Sexo', birthDate: 'Fecha de nacimiento', deceased: 'Ha fallecido', extramarital: 'Nacido/a fuera del matrimonio', extramaritalHint: 'Su línea en el árbol se dibuja punteada.', deathDate: 'Fecha de fallecimiento', swapSurnames: 'Intercambiar apellidos',
       inheritFrom: 'Apellido heredado de {name}', inheritFather: 'Es el primer apellido de {name}, el que viene del padre', inheritMother: 'Es el segundo apellido de {name}, el que viene de la madre', parentHint: 'Elige si es hombre o mujer: el padre hereda el primer apellido de {name} y la madre, el segundo.', inheritSame: 'Los mismos apellidos que {name}', inheritBoth: 'Apellidos heredados de {a} y {b}',
       description: 'Breve descripción', descriptionPlaceholder: 'Lugar de nacimiento, profesión, anécdotas…',
       otherParent: 'Otro progenitor', onlyParent: 'Solo {name}', bothParents: '{a} y {b}',
@@ -215,7 +216,7 @@ export default {
     title: 'Relación de pareja', withName: 'Relación con {name}', status: 'Estado',
     current: 'Pareja', ex: 'Expareja', marriageDate: 'Fecha de boda', divorceDate: 'Fecha de divorcio',
     hint: 'Las exparejas se dibujan con una línea discontinua y la marca «//». Sus hijos siguen siendo de los dos.',
-    marriedShort: 'boda {year}', divorcedShort: 'div. {year}', weddingIn: 'boda en {year}', divorceIn: 'divorcio en {year}',
+    marriedShort: 'boda {year}', divorcedShort: 'div. {year}', weddingIn: 'boda en {year}', divorceIn: 'divorcio en {year}', untilDeath: 'hasta el fallecimiento', untilDeathIn: 'hasta {year} (†)',
     saved: 'Relación actualizada',
   },
 };
