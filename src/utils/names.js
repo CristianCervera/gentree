@@ -89,8 +89,9 @@ export const isYearOnly = (d) => /^\d{4}$/.test(d || '');
 /** Edad en años entre dos fechas. Con solo el año de nacimiento es aproximada (diferencia de años). */
 export function ageBetween(from, to = new Date().toISOString().slice(0, 10)) {
   if (!from || !to) return null;
-  if (isYearOnly(from)) {
-    const n = Number(to.slice(0, 4)) - Number(from);
+  // Con solo el año (de nacimiento o de fallecimiento) la edad es la diferencia de años, aproximada
+  if (isYearOnly(from) || isYearOnly(to)) {
+    const n = Number(to.slice(0, 4)) - Number(from.slice(0, 4));
     return n >= 0 ? n : null;
   }
   const [y1, m1, d1] = from.split('-').map(Number);
@@ -125,8 +126,8 @@ export function lifeSpan(p) {
  */
 export function lifeLabel(p, today = new Date().toISOString().slice(0, 10)) {
   if (!p) return null;
-  // Con solo el año de nacimiento la edad es aproximada (puede ser un año menos)
-  const approx = isYearOnly(p.birthDate);
+  // Con solo el año (de nacimiento o de fallecimiento) la edad es aproximada (puede ser un año menos)
+  const approx = isYearOnly(p.birthDate) || isYearOnly(p.deathDate);
   if (p.deceased || p.deathDate) {
     const n = p.birthDate && p.deathDate ? ageBetween(p.birthDate, p.deathDate) : null;
     return n !== null ? { kind: 'span', text: lifeSpan(p), n, approx } : { kind: 'span', text: lifeSpan(p) };

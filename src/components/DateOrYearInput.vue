@@ -3,19 +3,23 @@ import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 /**
- * Fecha de nacimiento: exacta (AAAA-MM-DD) o solo el año (AAAA).
- * v-model: '' | '1990' | '1990-05-17'
+ * Fecha exacta (AAAA-MM-DD) o solo el año (AAAA): nacimiento y fallecimiento.
+ * v-model: '' | '1990' | '1990-05-17'. `min` y `max` aceptan también solo un año.
  */
 const model = defineModel({ type: String, default: '' });
 const props = defineProps({
   id: { type: String, required: true },
+  min: { type: String, default: '' }, // fecha mínima (p. ej. la de nacimiento)
   max: { type: String, default: '' }, // fecha máxima (p. ej. la de fallecimiento)
   required: Boolean,
 });
 const { t } = useI18n();
 const today = new Date().toISOString().slice(0, 10);
-const maxDate = computed(() => props.max || today);
+// Un límite que es solo un año abarca el año entero
+const maxDate = computed(() => (!props.max ? today : props.max.length === 4 ? `${props.max}-12-31` : props.max));
+const minDate = computed(() => (!props.min ? '1000-01-01' : props.min.length === 4 ? `${props.min}-01-01` : props.min));
 const maxYear = computed(() => maxDate.value.slice(0, 4));
+const minYear = computed(() => minDate.value.slice(0, 4));
 const mode = ref(/^\d{4}$/.test(model.value) ? 'year' : 'day');
 const year = ref(/^\d{4}$/.test(model.value) ? model.value : '');
 
@@ -31,7 +35,7 @@ watch(mode, (m) => {
 function onYear(e) {
   year.value = e.target.value.replace(/\D/g, '').slice(0, 4);
   e.target.value = year.value;
-  const ok = year.value.length === 4 && year.value >= '1000' && year.value <= maxYear.value;
+  const ok = year.value.length === 4 && year.value >= minYear.value && year.value <= maxYear.value;
   model.value = ok ? year.value : '';
 }
 </script>
@@ -49,7 +53,7 @@ function onYear(e) {
       type="date"
       :required="required"
       :max="maxDate"
-      min="1000-01-01"
+      :min="minDate"
     />
     <input
       v-else
@@ -66,7 +70,7 @@ function onYear(e) {
       @input="onYear"
     />
     <p v-if="mode === 'year' && year.length === 4 && !model" class="birth__error" role="alert">
-      {{ t('person.form.yearInvalid', { max: maxYear }) }}
+      {{ t('person.form.yearInvalid', { min: minYear, max: maxYear }) }}
     </p>
   </div>
 </template>
