@@ -10,6 +10,8 @@ import { errorMessage } from '@/api/http.js';
 import { useToastStore } from '@/stores/toast.js';
 import { onSocket } from '@/services/socket.js';
 import { getRelatives, layoutFamily, positionedLayout, PERSON_H, PERSON_W } from '@/utils/family.js';
+import { kinshipDegrees } from '@/utils/kinship.js';
+import TreeFilter from '@/components/tree/TreeFilter.vue';
 import { fullName } from '@/utils/names.js';
 import PersonNode from '@/components/tree/PersonNode.vue';
 import TreeSearch from '@/components/tree/TreeSearch.vue';
@@ -87,7 +89,54 @@ const minimapColors = computed(() =>
     : { node: '#d1d1d6', mask: 'rgba(245, 245, 247, 0.65)' },
 );
 
-const autoLayout = computed(() => layoutFamily(persons.value, relationships.value, { rootId: tree.value?.rootPersonId }));
+/* ---------- Filtro por grado de parentesco ---------- */
+// Por defecto se ve todo; se recuerda por árbol en este dispositivo
+const filter = ref({ degree: null, centerId: '', affinity: true });
+const filterOpen = ref(false);
+const filterKey = () => `gentree.filter.${treeId.value}`;
+function loadFilter() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(filterKey()) || 'null');
+    filter.value = { degree: null, centerId: '', affinity: true, ...(saved || {}) };
+  } catch {
+    filter.value = { degree: null, centerId: '', affinity: true };
+  }
+}
+function updateFilter(patch) {
+  filter.value = { ...filter.value, ...patch };
+  try {
+    localStorage.setItem(filterKey(), JSON.stringify(filter.value));
+  } catch {
+    /* modo privado */
+  }
+  // Se encaja cuando Vue Flow ya ha medido a las personas que aparecen o desaparecen
+  setTimeout(() => fitAll(), 80);
+}
+// Persona central: la elegida, o la raíz del árbol, o la primera
+const filterCenter = computed(() => {
+  const ids = new Set(persons.value.map((p) => p.id));
+  return [filter.value.centerId, tree.value?.rootPersonId, persons.value[0]?.id].find((id) => id && ids.has(id)) || '';
+});
+const filterActive = computed(() => filter.value.degree !== null && Boolean(filterCenter.value));
+const visibleIds = computed(() => {
+  if (!filterActive.value) return null;
+  const degrees = kinshipDegrees(filterCenter.value, persons.value, relationships.value, { affinity: filter.value.affinity });
+  return new Set([...degrees].filter(([, d]) => d <= filter.value.degree).map(([id]) => id));
+});
+const visiblePersons = computed(() => (visibleIds.value ? persons.value.filter((p) => visibleIds.value.has(p.id)) : persons.value));
+const visibleRels = computed(() =>
+  visibleIds.value
+    ? relationships.value.filter((r) => visibleIds.value.has(r.personAId) && visibleIds.value.has(r.personBId))
+    : relationships.value,
+);
+const isHidden = (id) => Boolean(visibleIds.value) && !visibleIds.value.has(id);
+const filterLabel = computed(() => {
+  if (!filterActive.value) return t('filter.button');
+  const center = personById(filterCenter.value);
+  return t('filter.active', { n: t(`filter.ord.${filter.value.degree}`), name: center?.name || '' });
+});
+
+const autoLayout = computed(() => layoutFamily(visiblePersons.value, visibleRels.value, { rootId: tree.value?.rootPersonId }));
 
 /* ---------- Mover personas (arrastrar) ---------- */
 // Posiciones guardadas + la de la persona que se está arrastrando (para que las líneas la sigan)
@@ -335,7 +384,7 @@ function onKeydown(e) {
   const actions = {
     '/': () => (searchOpen.value = true),
     '?': () => (helpOpen.value = true),
-    Escape: () => (selectedId.value = null),
+    Escape: () => (filterOpen.value ? (filterOpen.value = false) : (selectedId.value = null)),
     '+': zoomIn,
     '=': zoomIn,
     '-': zoomOut,
@@ -460,6 +509,13 @@ function armHint() {
 
 function select(id, { center = false } = {}) {
   selectedId.value = id;
+  if (isHidden(id)) {
+    const p = personById(id);
+    toast.show(t('filter.hiddenSelected', { name: p ? fullName(p) : '' }), {
+      icon: 'filter',
+      action: { label: t('filter.showAll'), run: () => updateFilter({ degree: null }) },
+    });
+  }
   showHint.value = false;
   if (center) centerOn(id);
 }
@@ -488,6 +544,13 @@ async function onPersonSaved(person, { surnamesUpdated = 0 } = {}) {
   personDialog.value = null;
   await load({ silent: true });
   if (surnamesUpdated) toast.success(t('person.surnames.updated', { n: surnamesUpdated }, surnamesUpdated));
+  if (isNew && isHidden(person.id)) {
+    toast.show(t('filter.hiddenNew', { name: fullName(person) }), {
+      icon: 'filter',
+      action: { label: t('filter.showAll'), run: () => updateFilter({ degree: null }) },
+    });
+    return;
+  }
   if (isNew) {
     toast.success(t('editor.added', { name: fullName(person) }));
     await nextTick();
@@ -582,6 +645,8 @@ watch(
   treeId,
   async () => {
     selectedId.value = null;
+    filterOpen.value = false;
+    loadFilter();
     await load();
     fitAll(0);
     armHint();
@@ -687,6 +752,17 @@ watch(
         </div>
         <div class="navbar__actions">
           <button
+            class="glass-btn navbar__filter"
+            :class="{ 'navbar__filter--on': filterActive }"
+            data-action="filter"
+            :aria-expanded="filterOpen"
+            :title="filterLabel"
+            @click="filterOpen = !filterOpen"
+          >
+            <AppIcon name="filter" :size="19" :stroke="2" />
+            <span class="navbar__filter-label">{{ filterLabel }}</span>
+          </button>
+          <button
             ref="treeMenuBtn"
             class="glass-btn navbar__menu"
             data-action="tree-menu"
@@ -701,6 +777,21 @@ watch(
         </div>
       </header>
 
+      <Transition name="pop">
+        <TreeFilter
+          v-if="filterOpen"
+          class="filter-pop"
+          :persons="persons"
+          :root-id="tree.rootPersonId || ''"
+          :selected-id="selectedId || ''"
+          :center-id="filterCenter"
+          :degree="filter.degree"
+          :affinity="filter.affinity"
+          :shown="visiblePersons.length"
+          @update="updateFilter"
+          @close="filterOpen = false"
+        />
+      </Transition>
       <Transition name="pop">
         <TreeSearch v-if="searchOpen" class="search-pop" :persons="persons" @select="onSearchSelect" @close="searchOpen = false" />
       </Transition>
@@ -896,6 +987,29 @@ watch(
 .navbar__menu {
   padding: 0;
 }
+.navbar__filter {
+  padding: 0 14px 0 12px;
+  font-size: 0.875rem;
+  max-width: 300px;
+}
+.navbar__filter-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.navbar__filter--on {
+  background: var(--c-primary);
+  color: var(--c-on-primary);
+}
+.navbar__filter--on:hover {
+  background: var(--c-primary-hover);
+}
+.filter-pop {
+  position: absolute;
+  z-index: 15;
+  top: calc(64px + var(--safe-top));
+  right: 12px;
+}
 
 /* Controles de zoom */
 .zoom {
@@ -1060,6 +1174,20 @@ watch(
   }
   .navbar__back {
     padding: 0;
+  }
+  /* En móvil el filtro es solo el icono (resaltado si está activo) */
+  .navbar__filter {
+    padding: 0;
+  }
+  .navbar__filter-label {
+    display: none;
+  }
+  .filter-pop {
+    left: 12px;
+    right: 12px;
+  }
+  .filter-pop.tfilter {
+    width: auto;
   }
   .navbar__title {
     max-width: 44vw;
