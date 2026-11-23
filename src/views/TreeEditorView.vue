@@ -536,7 +536,16 @@ function openAdd(relation, personId = selectedId.value) {
     relative,
     partners: rel.partners.map((r) => r.person),
     parents: rel.parents.map((r) => r.person),
+    // Al añadir una pareja: hijos de esta persona que no tienen otro progenitor (pueden ser también suyos)
+    soleChildren: soleChildrenOf(relative.id),
   };
+}
+/** Hijos cuyo único progenitor en el árbol es `personId`. */
+function soleChildrenOf(personId) {
+  const parentCount = (id) => relationships.value.filter((r) => r.type === 'parent' && r.personBId === id).length;
+  return getRelatives(personId, persons.value, relationships.value)
+    .children.map((c) => c.person)
+    .filter((c) => c && parentCount(c.id) === 1);
 }
 
 async function onPersonSaved(person, { surnamesUpdated = 0 } = {}) {
@@ -870,6 +879,7 @@ watch(
         :relative="personDialog.relative"
         :partners="personDialog.partners"
         :parents="personDialog.parents"
+        :sole-children="personDialog.soleChildren || []"
         :has-parents="Boolean(personDialog.person && relationships.some((r) => r.type === 'parent' && r.personBId === personDialog.person.id))"
         @close="personDialog = null"
         @saved="onPersonSaved"
@@ -879,6 +889,7 @@ watch(
         :tree-id="tree.id"
         :person="selected"
         :persons="persons"
+        :sole-children-of="soleChildrenOf"
         @close="linkOpen = false"
         @saved="onLinkSaved"
       />
