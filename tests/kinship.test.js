@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { computeKinship, describeKinship } from '../src/utils/kinship.js';
+import { computeKinship, describeKinship, kinshipDegrees } from '../src/utils/kinship.js';
 
 /*
  *            bisabuelo
@@ -112,5 +112,33 @@ describe('parentesco (inglés)', () => {
     expect(kin('yo', 'suegroH', 'en')).toBe('father-in-law');
     expect(kin('yo', 'tiaP', 'en')).toBe('aunt by marriage');
     expect(kin('yo', 'medio', 'en')).toBe('half-sister');
+  });
+});
+
+describe('grado de parentesco de todo el árbol (filtro)', () => {
+  it('consanguinidad: suma de generaciones hasta el antepasado común', () => {
+    const d = kinshipDegrees('yo', persons, rels, { affinity: false });
+    expect(Object.fromEntries(d)).toEqual({
+      yo: 0, papa: 1, mama: 1, hijo: 1, herm: 2, medio: 2, abuelo: 2, abuela: 2, padreMama: 2, nieto: 2,
+      tio: 3, bis: 3, primo: 4, tioAbuelo: 4, sobrinoP: 5, primo2: 5, prima3: 6,
+    });
+  });
+
+  it('afinidad: la pareja (0) y la familia política con el grado de su pareja', () => {
+    const d = kinshipDegrees('yo', persons, rels);
+    expect(d.get('esposo')).toBe(0);
+    expect(d.get('suegroH')).toBe(1);
+    expect(d.get('hijastra')).toBe(1);
+    expect(d.get('nuera')).toBe(1);
+    expect(d.get('madrastra')).toBe(1);
+    expect(d.get('tiaP')).toBe(3);
+    // Sin parentesco: consuegros, hermanastros, la otra madre de mi medio hermana
+    for (const id of ['consuegro', 'hermanastro', 'otraMujer', 'exEsposa']) expect(d.has(id), id).toBe(false);
+  });
+
+  it('cualquier persona puede ser el centro', () => {
+    const d = kinshipDegrees('primo', persons, rels, { affinity: false });
+    expect(d.get('yo')).toBe(4);
+    expect(d.get('sobrinoP')).toBe(1);
   });
 });

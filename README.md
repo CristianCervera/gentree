@@ -50,6 +50,11 @@ La API vive en el repositorio [`gentree-back`](https://github.com/CristianCerver
   transparente a tintado, como en iOS 27), fondo del árbol (puntos, cuadrícula o liso) y tamaño del texto, con vista
   previa. El acento se ajusta solo para cumplir el contraste WCAG AA en claro y en oscuro, y se
   aplica antes de pintar la página (sin parpadeo).
+- **Filtro por grado de parentesco** (botón «Filtro» de la barra del árbol): por defecto se ve todo el árbol, pero se
+  puede mostrar solo a los parientes de la persona raíz —o de quien se elija— hasta un grado (1.º padres e hijos;
+  2.º abuelos, nietos y hermanos; 3.º tíos y sobrinos; 4.º primos hermanos…, hasta el 6.º), contado como en el Código
+  Civil. Opcionalmente incluye a la familia política con el mismo grado (pareja, suegros, cuñados…). Se recuerda por
+  árbol en el dispositivo; si se busca o se añade a alguien que el filtro oculta, se avisa con la opción «Ver todo».
 - **Historial de cambios** (menú «⋯ › Historial de cambios»): quién ha hecho cada cambio en el árbol y qué ha hecho
   («Pedro García añadió a Carlos como hermano/a de Laura»), agrupado por días y del más reciente al más antiguo. Al
   pulsar una entrada se va a esa persona. Los nombres son los de ese momento, así que se lee bien aunque luego se borre a alguien.

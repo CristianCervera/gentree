@@ -152,6 +152,48 @@ export function computeKinship(aId, bId, persons, relationships) {
   return { kind: 'none', path: [] };
 }
 
+/**
+ * Grado de parentesco de cada persona del árbol respecto de `centerId` (para el filtro por grado).
+ * Consanguinidad: generaciones hasta el antepasado común más cercano, sumadas (padres e hijos 1.º,
+ * abuelos, nietos y hermanos 2.º, tíos y sobrinos 3.º, primos hermanos 4.º...).
+ * Con `affinity`, también la familia política con el mismo grado que su pareja o que la de la persona
+ * central (suegros 1.º, cuñados 2.º...), y las parejas de la persona central (grado 0).
+ * Devuelve un Map id → grado solo con las personas emparentadas (la persona central, con 0).
+ */
+export function kinshipDegrees(centerId, persons, relationships, { affinity = true } = {}) {
+  const g = buildGraph(persons, relationships);
+  const ancCache = new Map();
+  const anc = (id) => (ancCache.has(id) ? ancCache.get(id) : ancCache.set(id, ancestors(g, id)).get(id));
+  /** Grado de sangre entre dos personas (o Infinity). */
+  const bloodDeg = (x, y) => {
+    if (x === y) return 0;
+    const ax = anc(x);
+    const ay = anc(y);
+    let best = Infinity;
+    const [small, big] = ax.size <= ay.size ? [ax, ay] : [ay, ax];
+    for (const [c, { depth }] of small) {
+      const other = big.get(c);
+      if (other) best = Math.min(best, depth + other.depth);
+    }
+    return best;
+  };
+  const partnersOf = (id) => (g.partners.get(id) || []).map((x) => x.id);
+  const centerPartners = partnersOf(centerId);
+  const out = new Map();
+  for (const p of persons) {
+    let d = bloodDeg(centerId, p.id);
+    if (affinity && d === Infinity) {
+      if (centerPartners.includes(p.id)) d = 0;
+      // Parientes de sangre de mi pareja (suegros, cuñados, hijastros...)
+      for (const cp of centerPartners) d = Math.min(d, bloodDeg(cp, p.id));
+      // Parejas de mis parientes de sangre (yernos, cuñados, tíos políticos...)
+      for (const q of partnersOf(p.id)) d = Math.min(d, bloodDeg(centerId, q));
+    }
+    if (d !== Infinity) out.set(p.id, d);
+  }
+  return out;
+}
+
 /* ---------- Palabras ---------- */
 const G = (sex) => (sex === 'male' ? 'm' : sex === 'female' ? 'f' : 'x');
 // Forma según el sexo: [masculino, femenino, neutro]
