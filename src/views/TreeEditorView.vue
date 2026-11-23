@@ -25,6 +25,7 @@ import UnionDialog from '@/components/tree/UnionDialog.vue';
 import KinshipDialog from '@/components/tree/KinshipDialog.vue';
 import KinPathEdge from '@/components/tree/KinPathEdge.vue';
 import SourcesDialog from '@/components/tree/SourcesDialog.vue';
+import HistoryDialog from '@/components/tree/HistoryDialog.vue';
 import AppIcon from '@/components/AppIcon.vue';
 import { confirmDialog, confirmState } from '@/services/confirm.js';
 
@@ -40,6 +41,7 @@ const relationships = ref([]);
 // Árboles combinados: árboles incluidos en este (sus personas llegan en `persons`, siempre al día)
 const sources = ref([]);
 const sourcesOpen = ref(false);
+const historyOpen = ref(false);
 const sourceById = computed(() => new Map(sources.value.map((s) => [s.id, s])));
 /** Árbol del que viene la persona si no es de este árbol ({ id, name }), o null. */
 const sourceOf = (p) => (p && tree.value && p.treeId && p.treeId !== tree.value.id ? sourceById.value.get(p.treeId) || { id: p.treeId, name: '' } : null);
@@ -238,6 +240,7 @@ const treeMenuItems = computed(() => {
   items.push(
     { id: 'search', label: t('search.title'), icon: 'search' },
     { id: 'kinship', label: t('kinship.title'), icon: 'people' },
+    { id: 'history', label: t('history.title'), icon: 'history' },
   );
   const manage = [];
   if (tree.value?.role === 'owner') manage.push({ id: 'share', label: t('editor.share'), icon: 'share' });
@@ -261,6 +264,7 @@ function onTreeMenuSelect(action) {
   else if (action === 'share') shareOpen.value = true;
   else if (action === 'settings') settingsOpen.value = true;
   else if (action === 'sources') sourcesOpen.value = true;
+  else if (action === 'history') historyOpen.value = true;
   else if (action === 'move') moveMode.value = !moveMode.value;
   else if (action === 'autoLayout') resetLayout();
   else if (action === 'shortcuts') helpOpen.value = true;
@@ -306,7 +310,14 @@ function navigate(key) {
 
 const anyDialogOpen = () =>
   Boolean(
-    personDialog.value || linkOpen.value || shareOpen.value || settingsOpen.value || sourcesOpen.value || helpOpen.value || confirmState.open,
+    personDialog.value ||
+      linkOpen.value ||
+      shareOpen.value ||
+      settingsOpen.value ||
+      sourcesOpen.value ||
+      historyOpen.value ||
+      helpOpen.value ||
+      confirmState.open,
   );
 
 function onKeydown(e) {
@@ -781,6 +792,13 @@ watch(
         @saved="onLinkSaved"
       />
       <ShareDialog v-if="shareOpen" :tree="tree" @close="shareOpen = false" />
+      <HistoryDialog
+        v-if="historyOpen"
+        :tree-id="tree.id"
+        :persons="persons"
+        @close="historyOpen = false"
+        @select="(id) => ((historyOpen = false), select(id, { center: true }))"
+      />
       <SourcesDialog
         v-if="sourcesOpen"
         :tree="tree"

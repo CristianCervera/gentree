@@ -39,6 +39,7 @@ export const treesApi = {
   update: (id, body) => data(http.patch(`/trees/${id}`, body)),
   remove: (id) => http.delete(`/trees/${id}`),
   layout: (id, body) => data(http.patch(`/trees/${id}/layout`, body)),
+  activity: (id, params) => data(http.get(`/trees/${id}/activity`, { params })),
   // Árboles combinados: incluir o quitar otro árbol
   addSource: (id, sourceTreeId) => data(http.post(`/trees/${id}/sources`, { sourceTreeId })),
   removeSource: (id, sourceId) => http.delete(`/trees/${id}/sources/${sourceId}`),
