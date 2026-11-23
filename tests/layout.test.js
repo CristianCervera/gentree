@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { layoutFamily, positionedLayout, PERSON_W } from '../src/utils/family.js';
+import { layoutFamily, positionedLayout, PERSON_H, PERSON_W } from '../src/utils/family.js';
 
 const P = (id) => ({ id, name: id, firstSurname: '', secondSurname: '', description: '', photoUrl: null });
 const par = (a, b) => ({ id: `${a}>${b}`, type: 'parent', personAId: a, personBId: b });
@@ -11,9 +11,14 @@ const layout = (people, rels) => {
 };
 const adjacent = (at, a, b) => Math.abs(Math.abs(at[a].x - at[b].x) - PERSON_W) < 60 && at[a].y === at[b].y;
 
+/** Ninguna tarjeta se monta sobre otra (ni en la misma fila ni en columnas apiladas). */
 function noOverlaps(at) {
   const list = Object.values(at);
-  for (const a of list) for (const b of list) if (a !== b && a.y === b.y) expect(Math.abs(a.x - b.x)).toBeGreaterThanOrEqual(PERSON_W);
+  for (const a of list) {
+    for (const b of list) {
+      if (a !== b) expect(Math.abs(a.x - b.x) >= PERSON_W || Math.abs(a.y - b.y) >= PERSON_H).toBe(true);
+    }
+  }
 }
 
 describe('layoutFamily (disposición genealógica)', () => {
@@ -366,26 +371,51 @@ describe('familias bien separadas', () => {
   const dated = Object.fromEntries(layoutFamily(persons, rels).nodes.map((n) => [n.id, n.position]));
   const families = [['marta', 'pablo', 'lucia'], ['sergio', 'ana'], ['diego', 'sara'], ['javier', 'nuria', 'hugo']];
 
+  // Rectángulo que ocupa cada grupo de primos
+  const box = (fam) => ({
+    x1: Math.min(...fam.map((id) => dated[id].x)),
+    x2: Math.max(...fam.map((id) => dated[id].x)) + PERSON_W,
+    y1: Math.min(...fam.map((id) => dated[id].y)),
+    y2: Math.max(...fam.map((id) => dated[id].y)) + PERSON_H,
+  });
+
   it('cada grupo de primos está junto, sin nadie de otra familia en medio', () => {
-    const row = Object.keys(dated).filter((id) => dated[id].y === dated.marta.y).sort((a, b) => dated[a].x - dated[b].x);
     for (const fam of families) {
-      const idx = fam.map((id) => row.indexOf(id)).sort((a, b) => a - b);
-      expect(idx.at(-1) - idx[0], fam.join()).toBe(fam.length - 1);
+      const b = box(fam);
+      const intruders = Object.keys(dated).filter(
+        (id) => !fam.includes(id) && dated[id].x + PERSON_W > b.x1 && dated[id].x < b.x2 && dated[id].y + PERSON_H > b.y1 && dated[id].y < b.y2,
+      );
+      expect(intruders, fam.join()).toEqual([]);
     }
     noOverlaps(at);
+    noOverlaps(dated);
   });
 
   it('entre familias hay más espacio que entre hermanos', () => {
-    const gap = (a, b) => Math.abs(dated[b].x - dated[a].x) - PERSON_W;
-    const between = [];
-    const within = [];
+    const boxes = families.map(box).sort((a, b) => a.x1 - b.x1);
+    for (let i = 1; i < boxes.length; i++) expect(boxes[i].x1 - boxes[i - 1].x2).toBeGreaterThanOrEqual(144);
+  });
+
+  it('en un árbol grande, los hermanos sin descendientes se apilan en columna y el árbol crece hacia abajo', () => {
     for (const fam of families) {
-      const xs = [...fam].sort((a, b) => dated[a].x - dated[b].x);
-      for (let i = 1; i < xs.length; i++) within.push(gap(xs[i - 1], xs[i]));
+      const xs = new Set(fam.map((id) => dated[id].x));
+      expect(xs.size, fam.join()).toBe(1);
+      // Del mayor (arriba) al menor (abajo)
+      const ys = fam.map((id) => dated[id].y);
+      expect([...ys].sort((a, b) => a - b)).toEqual(ys);
     }
-    const ends = families.map((f) => [...f].sort((a, b) => dated[a].x - dated[b].x)).sort((a, b) => dated[a[0]].x - dated[b[0]].x);
-    for (let i = 1; i < ends.length; i++) between.push(gap(ends[i - 1].at(-1), ends[i][0]));
-    expect(Math.min(...between)).toBeGreaterThan(Math.max(...within) * 2);
+    const all = Object.values(dated);
+    const w = Math.max(...all.map((p) => p.x)) - Math.min(...all.map((p) => p.x)) + PERSON_W;
+    const h = Math.max(...all.map((p) => p.y)) - Math.min(...all.map((p) => p.y)) + PERSON_H;
+    expect(w / h).toBeLessThan(2.6);
+  });
+
+  it('en un árbol pequeño, los hermanos siguen en fila', () => {
+    const small = ['papa', 'mama', 'a', 'b', 'c'];
+    const rels2 = [cpl('papa', 'mama'), ...kids('papa', 'mama', ['a', 'b', 'c'])];
+    const { nodes } = layoutFamily(small.map((id) => P(id)), rels2);
+    const y = (id) => nodes.find((n) => n.id === id).position.y;
+    expect(new Set(['a', 'b', 'c'].map(y)).size).toBe(1);
   });
 
   it('los hermanos siguen ordenados por edad', () => {
