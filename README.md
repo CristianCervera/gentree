@@ -50,6 +50,9 @@ La API vive en el repositorio [`gentree-back`](https://github.com/CristianCerver
   transparente a tintado, como en iOS 27), fondo del árbol (puntos, cuadrícula o liso) y tamaño del texto, con vista
   previa. El acento se ajusta solo para cumplir el contraste WCAG AA en claro y en oscuro, y se
   aplica antes de pintar la página (sin parpadeo).
+- **Historial de cambios** (menú «⋯ › Historial de cambios»): quién ha hecho cada cambio en el árbol y qué ha hecho
+  («Pedro García añadió a Carlos como hermano/a de Laura»), agrupado por días y del más reciente al más antiguo. Al
+  pulsar una entrada se va a esa persona. Los nombres son los de ese momento, así que se lee bien aunque luego se borre a alguien.
 - **Árboles combinados:** un árbol puede incluir otros árboles (por ejemplo, la familia de Ana y la de Pedro, aunque
   sea de otra persona y te la hayan compartido). Sus personas se ven siempre al día —si alguien cambia esos árboles,
   el combinado se actualiza al momento— y en él se pueden unir personas de distintos árboles (Pedro y Ana como pareja)
