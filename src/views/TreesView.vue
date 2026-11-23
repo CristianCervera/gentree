@@ -108,6 +108,12 @@ const fmtDate = (d) => new Date(d).toLocaleDateString(locale.value, { day: 'nume
 const offs = [onSocket('tree:shared', load), onSocket('tree:removed', load)];
 onMounted(load);
 onBeforeUnmount(() => offs.forEach((off) => off()));
+
+/** «12 personas» o, en un árbol combinado, «Combina 2 árboles · 1 persona propia» */
+function countText(tree) {
+  if (!tree.sourceCount) return t('common.persons', tree.personCount);
+  return `${t('combine.combines', tree.sourceCount)} · ${t('combine.ownPersons', tree.personCount)}`;
+}
 </script>
 
 <template>
@@ -141,14 +147,15 @@ onBeforeUnmount(() => offs.forEach((off) => off()));
           <RouterLink :to="`/trees/${tree.id}`" class="tree-card__link">
             <div class="tree-card__cover" :style="ownedCovers[tree.id]">
               <AppIcon name="tree" :size="40" :stroke="1.5" class="tree-card__glyph" />
-              <span class="tree-card__chip">
-                <AppIcon name="people" :size="14" :stroke="2" />
-                {{ tree.personCount }}
+              <span class="tree-card__chip" :title="tree.sourceCount ? t('combine.combines', tree.sourceCount) : undefined">
+                <AppIcon :name="tree.sourceCount ? 'link' : 'people'" :size="14" :stroke="2" />
+                {{ tree.sourceCount || tree.personCount }}
               </span>
             </div>
             <div class="tree-card__body">
               <h3 class="tree-card__title">{{ tree.name }}</h3>
-              <p class="tree-card__desc">{{ tree.description || t('common.persons', tree.personCount) }}</p>
+              <p class="tree-card__desc">{{ tree.description || countText(tree) }}</p>
+              <p v-if="tree.sourceCount && tree.description" class="tree-card__meta">{{ t('combine.combines', tree.sourceCount) }}</p>
               <p class="tree-card__meta">{{ t('trees.updated', { date: fmtDate(tree.updatedAt) }) }}</p>
             </div>
           </RouterLink>
@@ -181,7 +188,7 @@ onBeforeUnmount(() => offs.forEach((off) => off()));
                   <UserAvatar :name="tree.owner.displayName" :src="tree.owner.avatarUrl" :size="22" />
                   <span>{{ tree.owner.displayName }}</span>
                 </p>
-                <p class="tree-card__meta">{{ t('common.persons', tree.personCount) }}</p>
+                <p class="tree-card__meta">{{ countText(tree) }}</p>
               </div>
             </RouterLink>
             <div class="tree-card__actions">

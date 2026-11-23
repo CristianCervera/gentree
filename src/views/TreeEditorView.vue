@@ -24,6 +24,7 @@ import TreeSettingsDialog from '@/components/tree/TreeSettingsDialog.vue';
 import UnionDialog from '@/components/tree/UnionDialog.vue';
 import KinshipDialog from '@/components/tree/KinshipDialog.vue';
 import KinPathEdge from '@/components/tree/KinPathEdge.vue';
+import SourcesDialog from '@/components/tree/SourcesDialog.vue';
 import AppIcon from '@/components/AppIcon.vue';
 import { confirmDialog, confirmState } from '@/services/confirm.js';
 
@@ -36,6 +37,12 @@ const toast = useToastStore();
 const tree = ref(null);
 const persons = ref([]);
 const relationships = ref([]);
+// Árboles combinados: árboles incluidos en este (sus personas llegan en `persons`, siempre al día)
+const sources = ref([]);
+const sourcesOpen = ref(false);
+const sourceById = computed(() => new Map(sources.value.map((s) => [s.id, s])));
+/** Árbol del que viene la persona si no es de este árbol ({ id, name }), o null. */
+const sourceOf = (p) => (p && tree.value && p.treeId && p.treeId !== tree.value.id ? sourceById.value.get(p.treeId) || { id: p.treeId, name: '' } : null);
 const loading = ref(true);
 const loadError = ref('');
 const selectedId = ref(null);
@@ -149,6 +156,7 @@ const nodes = computed(() =>
           data: {
             ...n.data,
             isSelected: n.id === selectedId.value,
+            sourceName: sourceOf(n.data.person)?.name || '',
             dimmed: kinPath.value.length > 0 && !kinPath.value.includes(n.id),
             onMenu: openPersonMenu,
           },
@@ -204,11 +212,14 @@ const menuItems = computed(() => {
     { id: 'open', label: t('editor.menu.open'), icon: 'person' },
     { id: 'kinship', label: t('kinship.withMenu'), icon: 'people' },
   ];
+  const source = sourceOf(p);
+  if (source) items.push({ id: 'openSource', label: t('combine.openIn', { name: source.name }), icon: 'tree' });
   if (!canEdit.value) return [...items, { id: 'center', label: t('editor.menu.center'), icon: 'fit' }];
   const rel = getRelatives(p.id, persons.value, relationships.value);
   return [
     ...items,
-    { id: 'edit', label: t('common.edit'), icon: 'pencil' },
+    // Las personas de un árbol combinado se editan y se borran en su propio árbol
+    ...(source ? [] : [{ id: 'edit', label: t('common.edit'), icon: 'pencil' }]),
     { divider: true },
     { id: 'add:parent', label: t('person.form.parent', { name: p.name }), icon: 'parent', disabled: rel.parents.length >= 2 },
     { id: 'add:partner', label: t('person.form.partner', { name: p.name }), icon: 'heart' },
@@ -217,8 +228,7 @@ const menuItems = computed(() => {
     { id: 'link', label: t('person.linkExisting'), icon: 'link' },
     { id: 'root', label: t('person.makeRoot'), icon: 'star', disabled: p.id === tree.value.rootPersonId },
     ...(p.position ? [{ id: 'unmove', label: t('editor.move.backToPlace'), icon: 'undo' }] : []),
-    { divider: true },
-    { id: 'delete', label: t('person.deleteFromTree'), icon: 'trash', danger: true },
+    ...(source ? [] : [{ divider: true }, { id: 'delete', label: t('person.deleteFromTree'), icon: 'trash', danger: true }]),
   ];
 });
 
@@ -231,6 +241,7 @@ const treeMenuItems = computed(() => {
   );
   const manage = [];
   if (tree.value?.role === 'owner') manage.push({ id: 'share', label: t('editor.share'), icon: 'share' });
+  if (canEdit.value || sources.value.length) manage.push({ id: 'sources', label: t('combine.title'), icon: 'link' });
   if (canEdit.value) manage.push({ id: 'settings', label: t('treeSettings.title'), icon: 'gear' });
   if (manage.length) items.push({ divider: true }, ...manage);
   const layoutItems = [];
@@ -249,6 +260,7 @@ function onTreeMenuSelect(action) {
   else if (action === 'kinship') kinshipDialog.value = { initialA: selectedId.value || tree.value.rootPersonId || '' };
   else if (action === 'share') shareOpen.value = true;
   else if (action === 'settings') settingsOpen.value = true;
+  else if (action === 'sources') sourcesOpen.value = true;
   else if (action === 'move') moveMode.value = !moveMode.value;
   else if (action === 'autoLayout') resetLayout();
   else if (action === 'shortcuts') helpOpen.value = true;
@@ -265,6 +277,7 @@ function onMenuSelect(action) {
   else if (action === 'unmove') resetPosition(id);
   else if (action === 'kinship') kinshipDialog.value = { initialA: id };
   else if (action === 'delete') deletePerson();
+  else if (action === 'openSource') router.push(`/trees/${personById(id).treeId}`);
 }
 
 /** Mueve la selección por la familia con las flechas. */
@@ -292,7 +305,9 @@ function navigate(key) {
 }
 
 const anyDialogOpen = () =>
-  Boolean(personDialog.value || linkOpen.value || shareOpen.value || settingsOpen.value || helpOpen.value || confirmState.open);
+  Boolean(
+    personDialog.value || linkOpen.value || shareOpen.value || settingsOpen.value || sourcesOpen.value || helpOpen.value || confirmState.open,
+  );
 
 function onKeydown(e) {
   if (e.defaultPrevented || !tree.value || anyDialogOpen()) return;
@@ -322,11 +337,11 @@ function onKeydown(e) {
   if (canEdit.value) {
     Object.assign(actions, {
       n: () => (personDialog.value = {}),
-      e: () => sel && (personDialog.value = { person: sel }),
+      e: () => sel && !sourceOf(sel) && (personDialog.value = { person: sel }),
       r: () => sel && sel.id !== tree.value.rootPersonId && makeRoot(),
       l: () => sel && (linkOpen.value = true),
-      Delete: () => sel && deletePerson(),
-      Backspace: () => sel && deletePerson(),
+      Delete: () => sel && !sourceOf(sel) && deletePerson(),
+      Backspace: () => sel && !sourceOf(sel) && deletePerson(),
     });
   }
   const run = actions[e.key] || actions[e.key.toLowerCase()];
@@ -375,6 +390,7 @@ async function load({ silent = false } = {}) {
     tree.value = res.tree;
     persons.value = res.persons;
     relationships.value = res.relationships;
+    sources.value = res.sources || [];
     loadError.value = '';
     if (selectedId.value && !res.persons.some((p) => p.id === selectedId.value)) selectedId.value = null;
   } catch (e) {
@@ -517,6 +533,11 @@ async function deletePerson() {
   }
 }
 
+async function onSourcesChanged() {
+  await load({ silent: true });
+  nextTick(() => fitAll());
+}
+
 async function onSettingsSaved() {
   settingsOpen.value = false;
   await load({ silent: true });
@@ -649,7 +670,8 @@ watch(
           <h1>{{ tree.name }}</h1>
           <p>
             <template v-if="tree.role !== 'owner'">{{ t('editor.ownedBy', { name: tree.owner.displayName }) }} · </template>
-            {{ t(`trees.roles.${tree.role}`) }} · {{ t('common.persons', persons.length) }}
+            {{ t(`trees.roles.${tree.role}`) }} · {{ t('common.persons', persons.length) }}<template v-if="sources.length">
+              · {{ t('combine.combines', sources.length) }}</template>
           </p>
         </div>
         <div class="navbar__actions">
@@ -684,6 +706,8 @@ watch(
           :relationships="relationships"
           :is-root="selected.id === tree.rootPersonId"
           :can-edit="canEdit"
+          :tree-id="tree.id"
+          :source="sourceOf(selected)"
           @close="selectedId = null"
           @select="(id) => select(id, { center: true })"
           @edit="personDialog = { person: selected }"
@@ -757,6 +781,14 @@ watch(
         @saved="onLinkSaved"
       />
       <ShareDialog v-if="shareOpen" :tree="tree" @close="shareOpen = false" />
+      <SourcesDialog
+        v-if="sourcesOpen"
+        :tree="tree"
+        :sources="sources"
+        :can-edit="canEdit"
+        @close="sourcesOpen = false"
+        @changed="onSourcesChanged"
+      />
       <TreeSettingsDialog
         v-if="settingsOpen"
         :tree="tree"
