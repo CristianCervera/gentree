@@ -17,6 +17,8 @@ const props = defineProps({
   relative: { type: Object, default: null },
   partners: { type: Array, default: () => [] }, // parejas de `relative` (para elegir el otro progenitor)
   parents: { type: Array, default: () => [] },
+  // Al añadir una pareja: hijos de `relative` sin otro progenitor (se proponen como hijos en común)
+  soleChildren: { type: Array, default: () => [] },
   hasParents: { type: Boolean, default: false }, // al editar: si la persona tiene progenitores en el árbol // progenitores actuales de `relative` (para proponer el sexo del que falta)
 });
 const emit = defineEmits(['close', 'saved']);
@@ -43,6 +45,9 @@ const form = reactive({
 
 // Al añadir una pareja: estado de la relación y fechas de boda y divorcio
 const union = ref({ status: 'current', marriageDate: '', divorceDate: '' });
+// …y si es también progenitor/a de los hijos de esa persona que no tienen otro progenitor (marcados
+// por defecto: lo normal es que lo sea; se desmarca si es, por ejemplo, madrastra o padrastro)
+const sharedChildIds = ref(props.relation === 'partner' ? props.soleChildren.map((c) => c.id) : []);
 
 /* ---------- Herencia de apellidos ---------- */
 const touched = reactive({ firstSurname: false, secondSurname: false });
@@ -221,6 +226,7 @@ async function submit() {
           fields.unionStatus = union.value.status;
           if (union.value.marriageDate) fields.marriageDate = union.value.marriageDate;
           if (union.value.status === 'ex' && union.value.divorceDate) fields.divorceDate = union.value.divorceDate;
+          if (sharedChildIds.value.length) fields.sharedChildIds = sharedChildIds.value;
         }
       }
       res = await treesApi.addPerson(props.treeId, fields);
@@ -360,6 +366,21 @@ async function submit() {
         <p id="new-union-title" class="union__title">{{ t('union.withName', { name: fullName(relative) }) }}</p>
         <UnionFields v-model="union" id-prefix="new-union" />
       </div>
+      <div v-if="relation === 'partner' && !editing && soleChildren.length" class="shared" role="group" aria-labelledby="shared-title">
+        <p id="shared-title" class="union__title">
+          {{ t(form.sex === 'male' ? 'person.form.sharedFather' : form.sex === 'female' ? 'person.form.sharedMother' : 'person.form.sharedParent') }}
+        </p>
+        <div class="group__body">
+          <label v-for="c in soleChildren" :key="c.id" class="row-item shared__row">
+            <input v-model="sharedChildIds" type="checkbox" :value="c.id" />
+            <span class="row-item__body">
+              <span class="row-item__title">{{ fullName(c) }}</span>
+              <span class="row-item__subtitle">{{ t('person.form.sharedChildOf', { name: fullName(relative) }) }}</span>
+            </span>
+          </label>
+        </div>
+        <p class="hint">{{ t('person.form.sharedHint') }}</p>
+      </div>
       <p v-if="relation === 'sibling'" class="hint">
         {{ parents.length ? t('person.form.siblingHint', { name: fullName(relative) }) : t('person.form.siblingNoParentsHint', { name: fullName(relative) }) }}
       </p>
@@ -481,5 +502,21 @@ async function submit() {
 .photo__hint {
   padding: 0;
   text-align: center;
+}
+.shared {
+  margin-bottom: 16px;
+}
+.shared .hint {
+  margin: 6px 0 0;
+}
+.shared__row {
+  cursor: pointer;
+}
+.shared__row input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--c-primary);
+  flex-shrink: 0;
 }
 </style>
