@@ -82,7 +82,16 @@ const inheritHint = computed(() => {
     return t(form.sex === 'male' ? 'person.form.inheritFather' : 'person.form.inheritMother', { name: rel });
   }
   if (!inherited.value) return '';
-  if (props.relation === 'child' && otherParent.value) return t('person.form.inheritBoth', { a: rel, b: fullName(otherParent.value) });
+  // Hijo: primer apellido del padre y segundo de la madre, se cree desde quien se cree
+  if (props.relation === 'child') {
+    const parents = [props.relative, otherParent.value].filter(Boolean);
+    const father = parents.find((p) => p.sex === 'male');
+    const mother = parents.find((p) => p.sex === 'female');
+    if (father && mother) return t('person.form.inheritChild', { father: fullName(father), mother: fullName(mother) });
+    if (parents.length === 1 && father) return t('person.form.inheritChildFather', { name: fullName(father) });
+    if (parents.length === 1 && mother) return t('person.form.inheritChildMother', { name: fullName(mother) });
+    if (otherParent.value) return t('person.form.inheritBoth', { a: rel, b: fullName(otherParent.value) });
+  }
   if (props.relation === 'sibling') return t('person.form.inheritSame', { name: rel });
   return t('person.form.inheritFrom', { name: rel });
 });
