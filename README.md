@@ -50,10 +50,6 @@ La API vive en el repositorio [`gentree-back`](https://github.com/CristianCerver
   transparente a tintado, como en iOS 27), fondo del árbol (puntos, cuadrícula o liso) y tamaño del texto, con vista
   previa. El acento se ajusta solo para cumplir el contraste WCAG AA en claro y en oscuro, y se
   aplica antes de pintar la página (sin parpadeo).
-- **Árboles grandes, hacia abajo:** a partir de 16 personas, los hermanos que no tienen descendientes en el árbol se
-  apilan en columna bajo sus padres (del mayor al menor, unidos por una línea vertical), y lo mismo ocurre en
-  cualquier árbol si una familia tiene 5 o más hijos así. El árbol crece hacia abajo en vez de a lo ancho y cada
-  familia queda como un bloque compacto, separado de las demás.
 - **Filtro por grado de parentesco** (botón «Filtro» de la barra del árbol): por defecto se ve todo el árbol, pero se
   puede mostrar solo a los parientes de la persona raíz —o de quien se elija— hasta un grado (1.º padres e hijos;
   2.º abuelos, nietos y hermanos; 3.º tíos y sobrinos; 4.º primos hermanos…, hasta el 6.º), contado como en el Código

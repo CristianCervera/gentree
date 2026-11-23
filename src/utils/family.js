@@ -73,16 +73,6 @@ const GROUP_GAP = 72; // entre hermanos (y sus parejas) de una misma familia
 const CLUSTER_GAP = 72; // extra entre familias distintas (grupos de hermanos)
 const RANK_GAP = 96; // entre generaciones (espacio para las líneas)
 const FAMILY_GAP = 168; // entre familias distintas de una misma generación (más del doble que entre hermanos)
-// Hermanos apilados en columna (árboles grandes): sangría desde la línea vertical y separación entre ellos
-const STACK_INDENT = 40;
-const STACK_GAP = 28;
-/**
- * Cuándo se apilan en columna los hijos de una familia: todos sin descendientes en el árbol y, o el árbol es
- * grande (≥ STACK_MIN_PERSONS personas) y son al menos 2, o son muchos (≥ STACK_ALWAYS) aunque el árbol sea
- * pequeño. Así el árbol crece hacia abajo en vez de a lo ancho y cada familia queda como un bloque compacto.
- */
-const STACK_MIN_PERSONS = 16;
-const STACK_ALWAYS = 5;
 
 /**
  * Calcula nodos y aristas posicionados para Vue Flow con reglas de árbol genealógico:
@@ -205,21 +195,9 @@ export function layoutFamily(persons, relationships, { rootId = null } = {}) {
   }
   dagre.layout(g, { constraints });
 
-  // Familias cuyos hijos se apilan en columna (ver STACK_MIN_PERSONS)
-  const parentIds = new Set([...parentsOf.values()].flat());
-  const isLeaf = (grp) => grp.members.every((m) => !parentIds.has(m));
-  const stacked = new Set();
-  for (const u of unions) {
-    if (!u.parents.length) continue;
-    const cluster = `family:${u.id}`;
-    const blocks = [...new Set(u.children.map((c) => groupOf.get(c)))].filter((b) => g.parent(b.id) === cluster);
-    const enough = blocks.length >= STACK_ALWAYS || (persons.length >= STACK_MIN_PERSONS && blocks.length >= 2);
-    if (enough && blocks.length === u.children.length && blocks.every(isLeaf)) stacked.add(cluster);
-  }
-
   // dagre decide las generaciones (filas); el orden y la posición horizontal se calculan por familias
   const siblingOrder = (a, b) => compareBirth(birthOf.get(bloodMember(a)), birthOf.get(bloodMember(b)));
-  arrangeByFamilies({ g, groups, groupOf, unions, groupWidth, gapBetween, parentsOf, siblingOrder, stacked });
+  arrangeByFamilies({ g, groups, groupOf, unions, groupWidth, gapBetween, parentsOf, siblingOrder });
 
   /* 3. Posiciones de cada persona dentro de su bloque */
   const pos = new Map();
@@ -264,8 +242,7 @@ export function layoutFamily(persons, relationships, { rootId = null } = {}) {
     data: { person: p, isRoot: p.id === rootId },
   }));
   const extramarital = new Set(persons.filter((p) => p.extramarital).map((p) => p.id));
-  const stackedUnions = new Set([...stacked].map((c) => c.slice('family:'.length)));
-  return { nodes, edges: familyEdges(unions, pos, extramarital, stackedUnions), unions, auto: pos, extramarital, stacked: stackedUnions };
+  return { nodes, edges: familyEdges(unions, pos, extramarital), unions, auto: pos, extramarital };
 }
 
 /**
@@ -278,7 +255,7 @@ export function positionedLayout(base, overrides) {
   const pos = new Map(base.auto);
   for (const [id, p] of overrides) if (pos.has(id)) pos.set(id, p);
   const nodes = base.nodes.map((n) => (overrides.has(n.id) ? { ...n, position: pos.get(n.id) } : n));
-  return { ...base, nodes, edges: familyEdges(base.unions, pos, base.extramarital, base.stacked) };
+  return { ...base, nodes, edges: familyEdges(base.unions, pos, base.extramarital) };
 }
 
 const mean = (xs) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
@@ -292,8 +269,7 @@ const mean = (xs) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : nu
  * las unidades se ordenan por su posición deseada y se colocan sin solaparse moviéndolas lo mínimo
  * (regresión isotónica: «pool adjacent violators»).
  */
-function arrangeByFamilies({ g, groups, groupOf, unions, groupWidth, gapBetween, parentsOf, siblingOrder, stacked = new Set() }) {
-  const stackIndex = new Map(); // bloque apilado → posición en su columna (0 = arriba)
+function arrangeByFamilies({ g, groups, groupOf, unions, groupWidth, gapBetween, parentsOf, siblingOrder }) {
   const X = new Map(groups.map((gr) => [gr.id, g.node(gr.id).x]));
   const ys = [...new Set(groups.map((gr) => g.node(gr.id).y))].sort((a, b) => a - b);
   const byRank = ys.map((y) => groups.filter((gr) => g.node(gr.id).y === y));
@@ -350,14 +326,10 @@ function arrangeByFamilies({ g, groups, groupOf, unions, groupWidth, gapBetween,
     }
     for (const [i, u] of units.entries()) {
       if (u.fam) u.blocks.sort(siblingOrder); // hermanos de mayor a menor
-      u.stacked = Boolean(u.fam) && stacked.has(`family:${u.fam.id}`);
-      // Apilados: una columna con la línea vertical a la izquierda, justo bajo sus padres
-      u.width = u.stacked
-        ? STACK_INDENT + Math.max(...u.blocks.map(groupWidth))
-        : u.blocks.reduce((w, b) => w + groupWidth(b), 0) + GROUP_GAP * (u.blocks.length - 1);
+      u.width = u.blocks.reduce((w, b) => w + groupWidth(b), 0) + GROUP_GAP * (u.blocks.length - 1);
       const current = mean(u.blocks.map((b) => X.get(b.id)));
       const wanted = u.fam ? junction(u.fam) : mean(u.blocks.map(childrenCenter).filter((x) => x !== null));
-      u.key = u.stacked && wanted !== null ? wanted + u.width / 2 : wanted ?? current;
+      u.key = wanted ?? current;
       u.index = i;
     }
     units.sort((a, b) => a.key - b.key || a.index - b.index);
@@ -380,13 +352,6 @@ function arrangeByFamilies({ g, groups, groupOf, unions, groupWidth, gapBetween,
       for (let k = 0; k < pool.n; k++, i++) {
         const u = units[i];
         let x = value + slack[i] - u.width / 2;
-        if (u.stacked) {
-          u.blocks.forEach((b, k) => {
-            X.set(b.id, x + STACK_INDENT + groupWidth(b) / 2);
-            stackIndex.set(b.id, k);
-          });
-          continue;
-        }
         for (const b of u.blocks) {
           X.set(b.id, x + groupWidth(b) / 2);
           x += groupWidth(b) + GROUP_GAP;
@@ -416,19 +381,6 @@ function arrangeByFamilies({ g, groups, groupOf, unions, groupWidth, gapBetween,
   }
   byRank.forEach(arrangeRank);
   for (const gr of groups) g.node(gr.id).x = X.get(gr.id);
-
-  // Alturas: cada columna apilada ocupa varias filas; las generaciones de debajo bajan lo que haga falta
-  const STEP = PERSON_H + STACK_GAP;
-  let shift = 0;
-  for (const blocks of byRank) {
-    let extra = 0;
-    for (const gr of blocks) {
-      const k = stackIndex.get(gr.id) || 0;
-      g.node(gr.id).y += shift + k * STEP;
-      extra = Math.max(extra, k * STEP);
-    }
-    shift += extra;
-  }
 }
 
 /** Orden por fecha de nacimiento (más antigua primero); las desconocidas van al final. */
@@ -446,7 +398,7 @@ function compareBirth(a, b) {
  * Si las líneas de reparto de dos familias de la misma generación se solaparían, cada una
  * va a una altura distinta («carriles»), para que nunca parezcan conectadas.
  */
-function familyEdges(unions, pos, extramarital = new Set(), stacked = new Set()) {
+function familyEdges(unions, pos, extramarital = new Set()) {
   const siblingBars = [];
   const cx = (id) => pos.get(id).x + PERSON_W / 2;
   const top = (id) => pos.get(id).y;
@@ -502,7 +454,6 @@ function familyEdges(unions, pos, extramarital = new Set(), stacked = new Set())
       fam.junction = { x: cx(ps[0]), y: bottom(ps[0]) };
       fam.from = bottom(ps[0]);
     }
-    fam.stacked = stacked.has(u.id) && kids.length > 0;
     if (kids.length) {
       const xs = kids.map(cx);
       fam.lo = Math.min(fam.junction.x, ...xs);
@@ -514,7 +465,7 @@ function familyEdges(unions, pos, extramarital = new Set(), stacked = new Set())
 
   // Carriles: familias cuya bajada sale de la misma fila y cuyas líneas de reparto se solapan
   const rows = new Map();
-  for (const f of families.filter((f) => f.kids.length && !f.stacked)) {
+  for (const f of families.filter((f) => f.kids.length)) {
     const key = Math.round(f.from);
     if (!rows.has(key)) rows.set(key, []);
     rows.get(key).push(f);
@@ -558,21 +509,7 @@ function familyEdges(unions, pos, extramarital = new Set(), stacked = new Set())
     let children = null;
     let childrenEx = null;
     const allEx = f.kids.length > 0 && f.kids.every((c) => extramarital.has(c));
-    if (f.stacked) {
-      // Hijos apilados: una línea vertical bajo los padres y un ramal hasta cada hijo
-      const { x: jx, y: jy } = f.junction;
-      const stubY = (c) => top(c) + PERSON_H * 0.72;
-      const stub = (c) => {
-        const edge = pos.get(c).x >= jx ? pos.get(c).x : pos.get(c).x + PERSON_W;
-        return ` M${jx},${stubY(c)} H${edge}`;
-      };
-      const legitKids = f.kids.filter((c) => !extramarital.has(c));
-      const exKids = f.kids.filter((c) => extramarital.has(c));
-      const spine = (list) => `M${jx},${jy} V${Math.max(...list.map(stubY))}`;
-      if (legitKids.length) children = spine(legitKids) + legitKids.map(stub).join('');
-      if (exKids.length) childrenEx = (legitKids.length ? '' : spine(exKids)) + exKids.map(stub).join('');
-      if (!legitKids.length) childrenEx = spine(exKids) + exKids.map(stub).join('');
-    } else if (f.kids.length) {
+    if (f.kids.length) {
       const { x: jx, y: jy } = f.junction;
       const trunk = `M${jx},${jy} V${f.busY}`;
       const bus = f.hi - f.lo > 0.5 ? ` M${f.lo},${f.busY} H${f.hi}` : '';
