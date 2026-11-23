@@ -61,6 +61,10 @@ function cancel() {
       <AppIcon name="starFill" :size="13" />
       <span class="sr-only">{{ t('editor.rootPerson') }}</span>
     </span>
+    <span v-if="data.sourceName" class="pnode__source" :title="t('combine.fromTreePlain', { tree: data.sourceName })">
+      <AppIcon name="link" :size="13" :stroke="2.4" />
+      <span class="sr-only">{{ t('combine.fromTreePlain', { tree: data.sourceName }) }}</span>
+    </span>
     <div class="pnode__photo" :class="{ 'pnode__photo--photo': photo }">
       <img v-if="photo" :src="photo" :alt="full" draggable="false" loading="lazy" />
       <span v-else>{{ personInitials(person) }}</span>
@@ -169,6 +173,21 @@ function cancel() {
   background: var(--glass-strong);
   box-shadow: var(--glass-ring);
   color: var(--c-star);
+}
+/* Persona que viene de un árbol combinado: marca con un eslabón (al pasar el ratón, de qué árbol) */
+.pnode__source {
+  position: absolute;
+  top: 0;
+  right: calc(50% + 30px);
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--glass-strong);
+  box-shadow: var(--glass-ring);
+  color: var(--c-primary);
 }
 .pnode__name {
   max-width: 100%;

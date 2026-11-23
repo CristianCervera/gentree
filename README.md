@@ -50,6 +50,12 @@ La API vive en el repositorio [`gentree-back`](https://github.com/CristianCerver
   transparente a tintado, como en iOS 27), fondo del árbol (puntos, cuadrícula o liso) y tamaño del texto, con vista
   previa. El acento se ajusta solo para cumplir el contraste WCAG AA en claro y en oscuro, y se
   aplica antes de pintar la página (sin parpadeo).
+- **Árboles combinados:** un árbol puede incluir otros árboles (por ejemplo, la familia de Ana y la de Pedro, aunque
+  sea de otra persona y te la hayan compartido). Sus personas se ven siempre al día —si alguien cambia esos árboles,
+  el combinado se actualiza al momento— y en él se pueden unir personas de distintos árboles (Pedro y Ana como pareja)
+  y añadir a sus hijos, sin tocar los árboles originales. Se crea desde «Nuevo árbol › Combinar árboles» y se gestiona
+  en el menú «⋯ › Árboles combinados». Las personas que vienen de otro árbol llevan un eslabón y se editan en su árbol;
+  cada usuario solo ve los árboles incluidos a los que tiene acceso.
 - **Hermanos sin padres en el árbol:** se pueden añadir hermanos aunque no estén sus padres. Quedan en la misma fila,
   ordenados por edad y unidos por una línea por encima. Si después se añade un progenitor a uno de ellos, se asigna a
   todos y pasan a ser hermanos «normales».

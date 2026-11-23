@@ -1,6 +1,6 @@
 <script setup>
 import DateOrYearInput from '@/components/DateOrYearInput.vue';
-import { computed, reactive, ref, watch } from 'vue';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
 import AppIcon from './AppIcon.vue';
 import { useI18n } from 'vue-i18n';
 import BaseModal from './BaseModal.vue';
@@ -26,10 +26,24 @@ const SEXES = [
 const error = ref('');
 const saving = ref(false);
 
+/* Árbol combinado: incluye otros árboles (propios o compartidos contigo) y se actualiza solo */
+const combine = computed(() => form.startFrom === 'combine');
+const available = ref([]);
+const sources = ref([]);
+onMounted(async () => {
+  try {
+    const { owned, shared } = await treesApi.list();
+    available.value = [...owned, ...shared];
+  } catch {
+    available.value = [];
+  }
+});
+
 // "Desde mí" rellena nombre y apellidos a partir del nombre de la cuenta (se pueden corregir)
 watch(
   () => form.startFrom,
   (from) => {
+    if (from === 'combine') return;
     const p = from === 'self' ? splitFullName(auth.user.displayName) : { name: '', firstSurname: '', secondSurname: '' };
     Object.assign(form.person, p, { sex: '', birthDate: '' });
   },
@@ -41,8 +55,9 @@ const triedSubmit = ref(false);
 const missing = computed(() =>
   [
     !form.name.trim() && { key: 'treeName', id: 'tname', label: t('person.form.missingTreeName') },
-    !form.person.name.trim() && { key: 'name', id: 'rname', label: t('person.form.missingName') },
-    !form.person.sex && { key: 'sex', id: 'rsex-first', label: t('person.form.missingSex') },
+    combine.value && !sources.value.length && { key: 'sources', id: 'src-first', label: t('combine.missing') },
+    !combine.value && !form.person.name.trim() && { key: 'name', id: 'rname', label: t('person.form.missingName') },
+    !combine.value && !form.person.sex && { key: 'sex', id: 'rsex-first', label: t('person.form.missingSex') },
   ].filter(Boolean),
 );
 const isMissing = (key) => triedSubmit.value && missing.value.some((m) => m.key === key);
@@ -57,12 +72,11 @@ async function submit() {
   error.value = '';
   saving.value = true;
   try {
-    const { tree } = await treesApi.create({
-      name: form.name,
-      description: form.description,
-      startFrom: form.startFrom,
-      rootPerson: { ...form.person },
-    });
+    const { tree } = await treesApi.create(
+      combine.value
+        ? { name: form.name, description: form.description, sources: sources.value }
+        : { name: form.name, description: form.description, startFrom: form.startFrom, rootPerson: { ...form.person } },
+    );
     emit('created', tree);
   } catch (e) {
     error.value = errorMessage(e, t('trees.create.failed'));
@@ -98,10 +112,29 @@ async function submit() {
         <div class="segmented">
           <label><input v-model="form.startFrom" type="radio" value="self" />{{ t('trees.create.fromMe') }}</label>
           <label><input v-model="form.startFrom" type="radio" value="other" />{{ t('trees.create.fromOther') }}</label>
+          <label><input v-model="form.startFrom" type="radio" value="combine" />{{ t('combine.option') }}</label>
         </div>
       </div>
 
-      <div class="person" role="group" aria-labelledby="person-title">
+      <div v-if="combine" class="field sources" :class="{ 'field--invalid': isMissing('sources') }" role="group" aria-labelledby="src-title">
+        <span id="src-title" class="label">{{ t('combine.choose') }}<span class="req" aria-hidden="true">*</span></span>
+        <p class="hint">{{ t('combine.chooseHint') }}</p>
+        <div v-if="available.length" class="group__body">
+          <label v-for="(tr, i) in available" :key="tr.id" class="row-item source-row">
+            <input :id="i === 0 ? 'src-first' : undefined" v-model="sources" type="checkbox" :value="tr.id" />
+            <span class="row-item__body">
+              <span class="row-item__title">{{ tr.name }}</span>
+              <span class="row-item__subtitle">
+                {{ t('common.persons', tr.personCount) }}<template v-if="tr.role !== 'owner'"> · {{ t('editor.ownedBy', { name: tr.owner.displayName }) }}</template>
+              </span>
+            </span>
+          </label>
+        </div>
+        <p v-else class="hint">{{ t('combine.none') }}</p>
+        <p v-if="isMissing('sources')" class="field-error">{{ t('combine.error') }}</p>
+      </div>
+
+      <div v-else class="person" role="group" aria-labelledby="person-title">
         <p id="person-title" class="label person__title">
           {{ form.startFrom === 'self' ? t('trees.create.aboutMeTitle') : t('trees.create.aboutOtherTitle') }}
         </p>
@@ -138,7 +171,7 @@ async function submit() {
           <textarea id="rdesc" v-model="form.person.description" maxlength="2000" rows="2" :placeholder="t('person.form.descriptionPlaceholder')" />
         </div>
       </div>
-      <p class="hint">{{ t('trees.create.hint') }}</p>
+      <p class="hint">{{ combine ? t('combine.createHint') : t('trees.create.hint') }}</p>
     </form>
     <template #footer>
       <button class="btn" type="button" @click="emit('close')">{{ t('common.cancel') }}</button>
@@ -177,5 +210,18 @@ async function submit() {
     grid-template-columns: 1fr;
     gap: 0;
   }
+}
+.source-row {
+  cursor: pointer;
+}
+.source-row input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--c-primary);
+  flex-shrink: 0;
+}
+.sources .hint {
+  margin: 0 0 4px;
 }
 </style>

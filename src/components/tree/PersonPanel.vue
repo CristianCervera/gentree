@@ -13,6 +13,9 @@ const props = defineProps({
   relationships: { type: Array, required: true },
   isRoot: Boolean,
   canEdit: Boolean,
+  // Árbol que se está viendo y, si la persona viene de un árbol combinado, ese árbol ({ id, name })
+  treeId: { type: String, default: '' },
+  source: { type: Object, default: null },
 });
 const emit = defineEmits(['close', 'select', 'edit', 'add', 'link', 'unlink', 'edit-union', 'make-root', 'delete', 'drag-start', 'toggle-size']);
 
@@ -60,6 +63,10 @@ const ADD = computed(() => [
   { relation: 'sibling', icon: 'sibling', color: '#AF52DE', disabled: false },
 ]);
 const ADD_LABEL = { parent: 'person.addParent', partner: 'person.addPartner', child: 'person.addChild', sibling: 'person.addSibling' };
+
+// Solo se pueden cambiar o quitar las relaciones guardadas en este árbol (no las de un árbol combinado)
+const relTree = computed(() => new Map(props.relationships.map((r) => [r.id, r.treeId])));
+const ownRel = (relId) => Boolean(relId) && (relTree.value.get(relId) ?? props.treeId) === props.treeId;
 
 const groups = computed(() =>
   [
@@ -114,8 +121,17 @@ const groups = computed(() =>
       <p class="panel__desc" :class="{ muted: !person.description }">{{ person.description || t('person.noDescription') }}</p>
     </header>
 
+    <div v-if="source" class="from-source">
+      <AppIcon name="link" :size="16" :stroke="2.2" />
+      <span>
+        <i18n-t keypath="combine.fromTree" tag="span"><template #tree><strong>{{ source.name }}</strong></template></i18n-t>
+        <span class="from-source__hint">{{ t('combine.editThere') }}</span>
+      </span>
+      <RouterLink :to="`/trees/${source.id}`" class="btn btn-sm btn-tinted btn-pill">{{ t('combine.openTree') }}</RouterLink>
+    </div>
+
     <div v-if="canEdit" class="quick">
-      <button class="quick__btn" @click="emit('edit')">
+      <button v-if="!source" class="quick__btn" @click="emit('edit')">
         <span class="quick__icon"><AppIcon name="pencil" /></span>
         {{ t('common.edit') }}
       </button>
@@ -165,7 +181,7 @@ const groups = computed(() =>
               </span>
             </button>
             <button
-              v-if="canEdit && r.union"
+              v-if="canEdit && r.union && ownRel(r.relId)"
               class="icon-btn icon-btn--sm"
               :aria-label="`${t('union.title')}: ${fullName(r.person)}`"
               :title="t('union.title')"
@@ -174,7 +190,7 @@ const groups = computed(() =>
               <AppIcon name="pencil" :size="15" :stroke="2" />
             </button>
             <button
-              v-if="canEdit && g.removable && r.relId"
+              v-if="canEdit && g.removable && ownRel(r.relId)"
               class="icon-btn icon-btn--sm unlink"
               :aria-label="`${t('person.unlink')}: ${fullName(r.person)}`"
               :title="t('person.unlink')"
@@ -188,7 +204,7 @@ const groups = computed(() =>
       </div>
     </section>
 
-    <section v-if="canEdit" class="group">
+    <section v-if="canEdit && !source" class="group">
       <div class="group__body">
         <button class="row-item row-item--danger row-item--center" @click="emit('delete')">
           <AppIcon name="trash" :size="18" />
@@ -200,6 +216,32 @@ const groups = computed(() =>
 </template>
 
 <style scoped>
+/* Persona que viene de un árbol combinado */
+.from-source {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 16px;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: var(--c-primary-soft);
+  color: var(--c-text);
+  font-size: 0.875rem;
+  line-height: 1.35;
+}
+.from-source > .icon {
+  color: var(--c-primary);
+  flex-shrink: 0;
+}
+.from-source > span {
+  flex: 1;
+  min-width: 0;
+}
+.from-source__hint {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--c-muted);
+}
 .panel {
   position: relative;
   height: 100%;
